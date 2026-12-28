@@ -53,3 +53,15 @@ Deno.test("unknown routes return a JSON error", async () => {
     message: "Route not found",
   });
 });
+
+Deno.test("team routes require authentication", async () => {
+  for (
+    const [path, method] of [["", "GET"], ["/create", "POST"], [
+      "/join",
+      "POST",
+    ]]
+  ) {
+    const response = await app.request("/api/team" + path, { method });
+    assert.equal(response.status, 401);
+  }
+});

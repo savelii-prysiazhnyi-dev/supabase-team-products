@@ -4,8 +4,8 @@ import { cors } from "hono/cors";
 const clientOrigin = "http://localhost:5173";
 const corsHeaders = cors({
   origin: clientOrigin,
-  allowMethods: ["GET", "OPTIONS"],
-  allowHeaders: ["Content-Type"],
+  allowMethods: ["GET", "POST", "OPTIONS"],
+  allowHeaders: ["Content-Type", "Authorization", "apikey", "x-client-info"],
 });
 
 export const localCors: MiddlewareHandler = async (c, next) => {

@@ -1,6 +1,8 @@
 {
   "nodeModulesDir": "none",
   "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.121.0",
+    "zod": "npm:zod@4.6.7",
     "hono": "npm:hono@5.0.6",
     "hono/cors": "npm:hono@5.0.6/cors"
   }
