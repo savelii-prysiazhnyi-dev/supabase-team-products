@@ -36,6 +36,12 @@ Register and open the email confirmation link in Mailpit. Local [Studio](http://
 
 The React Router guards in `client/src/app/` handle session restoration, password recovery and team membership. Each signed-in user gets a separate TanStack Query cache. Auth pages use Supabase Auth directly. Team operations use the Axios client in `client/src/lib/api.ts` and validate responses with Zod. Forms use React Hook Form with the feature schemas.
 
+## API errors and validation
+
+Team routes use `validateJson` from `supabase/functions/_shared/validation.ts` for JSON bodies. Use `validate` for already parsed values such as query parameters. Both return the normalized Zod output and reject invalid input with HTTP 400.
+
+The Hono `errorHandler` in `_shared/errors.ts` returns `{ code, message, fields? }`. Field errors map names to arrays of messages. Throw `ApiError` only with client-safe text. Use `.throwOnError()` on database queries or wrap returned RPC errors in `PostgrestError` after handling operation-specific retries. Unknown failures return a generic 500.
+
 ## Editor setup
 
 Install the Deno CLI on your PATH and the [Deno extension for VS Code](https://marketplace.visualstudio.com/items?itemName=denoland.vscode-deno) if using VS Code. Open the repository root. Set `deno.enablePaths` to `["./supabase/functions"]` and `deno.config` to `"./supabase/functions/deno.json"` in workspace settings. The client continues to use the standard TypeScript language server. Reload the editor after installing the extension.
