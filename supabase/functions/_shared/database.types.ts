@@ -5,6 +5,57 @@ export type Json = string | number | boolean | null | {
 export type Database = {
   "public": {
     Tables: {
+      "products": {
+        Row: {
+          "created_at": string;
+          "created_by": string;
+          "deleted_at": string | null;
+          "description": string;
+          "id": string;
+          "image_path": string | null;
+          "status": string;
+          "team_id": string;
+          "title": string;
+          "updated_at": string;
+          "version": number;
+        };
+        ComputedFields: never;
+        Insert: {
+          "created_at"?: string;
+          "created_by": string;
+          "deleted_at"?: string | null;
+          "description": string;
+          "id": string;
+          "image_path"?: string | null;
+          "status"?: string;
+          "team_id": string;
+          "title": string;
+          "updated_at"?: string;
+          "version"?: number;
+        };
+        Update: {
+          "created_at"?: string;
+          "created_by"?: string;
+          "deleted_at"?: string | null;
+          "description"?: string;
+          "id"?: string;
+          "image_path"?: string | null;
+          "status"?: string;
+          "team_id"?: string;
+          "title"?: string;
+          "updated_at"?: string;
+          "version"?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "products_team_id_created_by_fkey";
+            columns: ["team_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["team_id", "id"];
+          },
+        ];
+      };
       "profiles": {
         Row: {
           "display_name": string;
