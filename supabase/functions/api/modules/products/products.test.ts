@@ -52,9 +52,22 @@ Deno.test("draft fields and pagination enforce strict boundaries", () => {
   ) {
     assert.ok(!createSchema.safeParse({ ...draft, ...extra }).success);
   }
-  assert.deepEqual(listSchema.parse({}), { page: 1, pageSize: 20 });
+  assert.deepEqual(listSchema.parse({}), {
+    page: 1,
+    pageSize: 20,
+    status: ["draft", "active"],
+    sort: "newest",
+  });
   for (
-    const invalid of [{ page: "1.5" }, { pageSize: "999" }, { teamId: "x" }]
+    const invalid of [
+      { status: "draft,no" },
+      { creator: "bad" },
+      { sort: "title" },
+      { from: "2026-01-01T00:00:00Z", before: "2025-01-01T00:00:00Z" },
+      { page: "1.5" },
+      { pageSize: "999" },
+      { teamId: "x" },
+    ]
   ) assert.ok(!listSchema.safeParse(invalid).success);
   assert.deepEqual(
     editSchema.parse({ title: " Updated ", expectedVersion: "3" }),

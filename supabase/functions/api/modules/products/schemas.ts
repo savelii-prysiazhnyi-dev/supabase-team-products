@@ -17,8 +17,24 @@ const positiveInt = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(
 );
 export const productId = z.uuid();
 export const listSchema = z.strictObject({
+  q: z.string().trim().max(200).refine((q) => !q.includes("\0")).optional(),
+  status: z.string().transform((s) => s.split(",")).pipe(
+    z.array(z.enum(["draft", "active", "deleted"])).min(1).max(3),
+  ).default(["draft", "active"]),
+  sort: z.enum(["oldest", "newest"]).default("newest"),
+  creator: z.uuid().optional(),
+  from: z.iso.datetime().optional(),
+  before: z.iso.datetime().optional(),
   page: positiveInt.pipe(z.number().max(1000000)).default(1),
   pageSize: z.enum(["10", "20", "50"]).transform(Number).default(20),
+}).refine(
+  ({ from, before }) =>
+    !from || !before || Date.parse(from) < Date.parse(before),
+  { path: ["before"], message: "Invalid date range." },
+);
+export type ListInput = z.infer<typeof listSchema>;
+export const transitionSchema = z.strictObject({
+  expectedVersion: z.int().positive().max(2147483646),
 });
 export const createSchema = z.strictObject({
   id: productId,

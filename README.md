@@ -58,6 +58,10 @@ The shared Edge logger emits structured warnings for image signing and deferred 
 
 Under `/functions/v1/api`, use `GET /products?page=1&pageSize=20` for the team page and `GET /products/:id` for a single product. Both require a verified user with a team. The list returns `items` and `total`.
 
+Combine web search `q` (up to 200 characters), comma-separated `status` (default `draft,active`), `creator` (profile UUID), UTC `from` (inclusive) and `before` (exclusive) with `sort=newest` or `sort=oldest`. Both timestamp and ID reverse together.
+
+- `POST /products/:id/publish` and `POST /products/:id/delete` accept JSON with a numeric `expectedVersion`. Publish locks drafts. Delete marks drafts or active products as deleted and records the database time.
+
 - `POST /products` takes multipart `id` (UUID), `title` (1–100 characters), `description` (1–2,000 characters) and optional `image`. Reuse the same UUID after a timeout. The original creator gets the saved row on retry.
 - `PATCH /products/:id` takes multipart `expectedVersion` and at least one changed field. Omit image fields to preserve an image, send `image` to replace it or `removeImage=true` to clear it. A stale version returns 409. Missing and inaccessible IDs return 404.
 - Supabase Storage uses the private `product-images` bucket configured in `supabase/config.jsonc`. For hosted setup, provision the same private bucket with a 2 MiB limit and the same three allowed MIME types. Keep privileged credentials in the Edge runtime.

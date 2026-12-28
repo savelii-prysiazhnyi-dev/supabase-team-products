@@ -31,7 +31,7 @@ export const productSchema = z.object({
   hasImage: z.boolean(),
   imageUrl: z.string().startsWith('/storage/v1/').nullable(),
   replayed: z.boolean().optional(),
-}) satisfies z.ZodType<Omit<Row, 'image_path'>>;
+}) satisfies z.ZodType<Omit<Row, 'image_path' | 'search_vector'>>;
 export type Product = z.infer<typeof productSchema>;
 export const pageSchema = z.object({
   items: z.array(productSchema),

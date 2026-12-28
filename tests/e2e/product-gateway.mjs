@@ -147,6 +147,50 @@ try {
     rows.map((row) => row.id).sort().reverse(),
   );
   assert.equal(new Set(ids).size, 13);
+  const filter = "?status=draft&q=Tied%20paging&creator=" + a.id +
+    "&from=2020-01-01T00:00:00Z&before=2100-01-01T00:00:00Z&sort=oldest";
+  const filtered = await request(base + filter, b.token);
+  assert.deepEqual(
+    filtered.body.items.map((row) => row.id),
+    ids.slice(0, 11).reverse(),
+  );
+  assert.deepEqual((await request(base + filter + "&page=99", b.token)).body, {
+    items: [],
+    total: 11,
+  });
+  assert.equal(
+    (await request(path + "/publish", c.token, { expectedVersion: 4 })).status,
+    404,
+  );
+  assert.equal(
+    (await request(path + "/delete", b.token, { expectedVersion: 3 })).status,
+    409,
+  );
+  const publish = await request(path + "/publish", b.token, {
+    expectedVersion: 4,
+  });
+  assert.equal(publish.body.status, "active");
+  assert.equal(
+    (await write(a, { title: "Locked", expectedVersion: 5 })).status,
+    409,
+  );
+  const deleted = await request(path + "/delete", a.token, {
+    expectedVersion: 5,
+  });
+  assert.ok(deleted.body.deleted_at);
+  assert.equal(
+    (await request(base + "?status=deleted&q=wireless", b.token)).body.total,
+    1,
+  );
+  assert.equal((await request(base, b.token)).body.total, 12);
+  const race = await Promise.all(
+    ["publish", "delete"].map((action) =>
+      request(base + "/" + another.id + "/" + action, b.token, {
+        expectedVersion: 1,
+      })
+    ),
+  );
+  assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
   console.log(
     "Product gateway passed, including isolation, images, duplicate creates and conflicting edits.",
   );

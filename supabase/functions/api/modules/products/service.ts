@@ -2,14 +2,16 @@ import { PostgrestError } from "@supabase/supabase-js";
 import type { AuthEnv } from "../../../_shared/auth.ts";
 import type { Database } from "../../../_shared/database.types.ts";
 import { ApiError } from "../../../_shared/errors.ts";
-import type { CreateInput, EditInput } from "./schemas.ts";
+import type { CreateInput, EditInput, ListInput } from "./schemas.ts";
 import { removeUnused, signImages, uploadImage } from "./images.ts";
 
 type Caller = AuthEnv["Variables"];
 type Scope = Caller & { teamId: string };
-type Row = Database["public"]["Tables"]["products"]["Row"] & {
-  profiles: { display_name: string };
-};
+type Row =
+  & Omit<Database["public"]["Tables"]["products"]["Row"], "search_vector">
+  & {
+    profiles: { display_name: string };
+  };
 const columns =
   "id,title,description,created_at,updated_at,deleted_at,team_id,created_by,status,version,image_path,profiles(display_name)";
 const missing = () => new ApiError(404, "NOT_FOUND", "Product not found.");
@@ -17,7 +19,7 @@ const conflict = () =>
   new ApiError(
     409,
     "CONFLICT",
-    "This draft has changed. Reload the latest version.",
+    "This product has changed. Reload the latest version.",
   );
 
 export async function productScope({ client, userId }: Caller): Promise<Scope> {
@@ -46,17 +48,29 @@ async function present({ client }: Scope, rows: Row[]) {
 
 export async function listProducts(
   scope: Scope,
-  { page, pageSize }: { page: number; pageSize: number },
+  { page, pageSize, status, creator, q, from, before, sort }: ListInput,
 ) {
   const start = (page - 1) * pageSize;
-  const catalog = (head = false) =>
-    scope.client.from("products").select(columns, {
+  const ascending = sort === "oldest";
+  const catalog = (head = false) => {
+    const query = scope.client.from("products").select(columns, {
       count: "exact",
       head,
-    }).eq("team_id", scope.teamId).in("status", ["draft", "active"]);
-  const { data, count, error } = await catalog()
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
+    }).eq("team_id", scope.teamId).in("status", status);
+    if (creator) query.eq("created_by", creator);
+    if (q) {
+      query.textSearch("search_vector", q, {
+        config: "simple",
+        type: "websearch",
+      });
+    }
+    if (from) query.gte("created_at", from);
+    if (before) query.lt("created_at", before);
+    return query;
+  };
+  const { data, count, error } = await catalog().order("created_at", {
+    ascending,
+  }).order("id", { ascending })
     .range(start, start + pageSize - 1);
   if (error?.code === "PGRST103" && start > 0) {
     // A bookmarked page can become empty. Only recount for an invalid range.
@@ -160,4 +174,25 @@ export async function editProduct(scope: Scope, id: string, input: EditInput) {
     await removeUnused(before.image_path);
   }
   return (await present(scope, [saved]))[0];
+}
+
+export async function transitionProduct(
+  scope: Scope,
+  id: string,
+  expectedVersion: number,
+  status: "active" | "deleted",
+) {
+  const { data } = await scope.client.from("products").update({
+    status,
+    version: expectedVersion + 1,
+  })
+    .eq("team_id", scope.teamId).eq("id", id).eq("version", expectedVersion)
+    .in("status", status === "active" ? ["draft"] : ["draft", "active"]).select(
+      columns,
+    ).maybeSingle().throwOnError();
+  if (!data) {
+    if (!await findProduct(scope, id)) throw missing();
+    throw conflict();
+  }
+  return (await present(scope, [data]))[0];
 }

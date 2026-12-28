@@ -13,6 +13,7 @@ export type Database = {
           "description": string;
           "id": string;
           "image_path": string | null;
+          "search_vector": unknown;
           "status": string;
           "team_id": string;
           "title": string;
@@ -27,6 +28,7 @@ export type Database = {
           "description": string;
           "id": string;
           "image_path"?: string | null;
+          "search_vector"?: never;
           "status"?: string;
           "team_id": string;
           "title": string;
@@ -40,6 +42,7 @@ export type Database = {
           "description"?: string;
           "id"?: string;
           "image_path"?: string | null;
+          "search_vector"?: never;
           "status"?: string;
           "team_id"?: string;
           "title"?: string;
