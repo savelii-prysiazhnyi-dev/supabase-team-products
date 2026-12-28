@@ -140,9 +140,16 @@ try {
   await button(alice, "Publish Bob edit").click();
   await button(alice, "Publish").click();
   await alice.getByText("Active", { exact: true }).waitFor();
-  await button(bob, "Refresh products").click();
+  await button(bob, "Save").click();
+  await button(bob, "Reload latest").waitFor();
   await bob.getByText("Active", { exact: true }).waitFor();
   assert.equal(await field(bob, "Title").inputValue(), "Unsaved");
+  await button(bob, "Reload latest").click();
+  await button(bob, "Discard").click();
+  await button(bob, "Delete Bob edit").click();
+  await button(bob, "Cancel").click();
+  await button(bob, "Toggle Mobile product").click();
+  await field(bob, "Title").fill("Another unsaved edit");
   await button(alice, "Delete Bob edit").click();
   await button(alice, "Delete").click();
   await button(alice, "Toggle Bob edit").waitFor({ state: "hidden" });

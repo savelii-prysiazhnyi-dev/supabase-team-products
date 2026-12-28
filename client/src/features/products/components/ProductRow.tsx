@@ -136,6 +136,8 @@ export function ProductRow({ product, reveal, onReveal, pin }: Props) {
                 toast.success('Changes saved');
               }}
               onReload={latest => {
+                // A locked version unmounts the form before it can clear pending.
+                setPending(false);
                 setInitial(latest);
                 setDirty(false);
               }}

@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api';
 import type { CatalogParams } from '../schemas/catalog';
 import { useEffect, useRef } from 'react';
 import { useOutletContext } from 'react-router';
@@ -61,6 +62,10 @@ function useProductMutation<T extends SaveDraft | Transition>(
     mutationFn: (input: T) => {
       active.current = new AbortController();
       return write(session, input, active.current.signal);
+    },
+    onError: async error => {
+      if (error instanceof ApiError && error.status === 409)
+        await cache.invalidateQueries({ queryKey: [...key, 'list'] });
     },
     onSuccess: async (product: Product) => {
       await cache.cancelQueries({ queryKey: key });
