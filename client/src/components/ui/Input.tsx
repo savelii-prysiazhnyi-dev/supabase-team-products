@@ -1,10 +1,14 @@
-// Adapted from the Supabase UI React input primitive.
-import { forwardRef } from 'react';
 import type { ComponentProps } from 'react';
+import { cn } from '@/lib/utils';
 
-export const Input = forwardRef<HTMLInputElement, ComponentProps<'input'>>(
-  ({ type, className, ...props }, ref) => (
-    <input type={type} className={className} ref={ref} {...props} />
-  ),
-);
-Input.displayName = 'Input';
+export function Input({ className, ...props }: ComponentProps<'input'>) {
+  return (
+    <input
+      className={cn(
+        'mt-2 h-10 w-full rounded-md border border-field px-3 font-normal aria-invalid:border-red-600',
+        className,
+      )}
+      {...props}
+    />
+  );
+}

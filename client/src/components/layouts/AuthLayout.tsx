@@ -13,12 +13,24 @@ const products = [
   'Studio Display',
   'Drawing Tablet',
 ];
-export function AuthLayout({ children }: { children: ReactNode }) {
+export function AuthLayout({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+}) {
   return (
     <main className="auth-layout">
       <div className="auth-side">
         <div className="wordmark">TeamProducts</div>
-        <section className="form-panel">{children}</section>
+        <section className="w-full max-w-[360px]">
+          <h1>{title}</h1>
+          <p className="mt-2 mb-9 text-secondary wrap-anywhere">{subtitle}</p>
+          {children}
+        </section>
       </div>
       <div className="auth-preview" aria-hidden="true">
         <table>

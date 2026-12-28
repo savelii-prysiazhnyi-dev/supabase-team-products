@@ -1,0 +1,46 @@
+import { Navigate } from 'react-router';
+import { AuthLayout } from '@/components/layouts/AuthLayout';
+import { AuthForm } from '../components/AuthForm';
+import { PasswordField } from '../components/PasswordField';
+import { authApi } from '../api/authApi';
+import { passwordSchema } from '../schemas/auth';
+import { useAuthForm } from '../hooks/useAuthForm';
+import { useAuth } from '../hooks/useAuth';
+import { AuthCallbackPage } from './AuthCallbackPage';
+
+export function ResetPasswordPage() {
+  const { session, recovery, finishRecovery } = useAuth();
+  const { register, onSubmit, errors, isSubmitting } = useAuthForm(
+    passwordSchema,
+    async ({ password }) => {
+      await authApi.changePassword(password);
+      finishRecovery();
+    },
+  );
+  if (!session) return <AuthCallbackPage expired />;
+  if (!recovery) return <Navigate to="/" replace />;
+  return (
+    <AuthLayout
+      title="Set a new password"
+      subtitle="Choose a new password for your account."
+    >
+      <AuthForm
+        onSubmit={onSubmit}
+        pending={isSubmitting}
+        error={errors.root?.message}
+        submit="Save password"
+      >
+        <PasswordField
+          label="New password"
+          {...register('password')}
+          error={errors.password?.message}
+        />
+        <PasswordField
+          label="Confirm password"
+          {...register('confirmation')}
+          error={errors.confirmation?.message}
+        />
+      </AuthForm>
+    </AuthLayout>
+  );
+}

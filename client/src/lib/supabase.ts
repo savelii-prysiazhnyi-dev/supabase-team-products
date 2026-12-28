@@ -7,3 +7,8 @@ export const callbackUrl = () =>
   new URL('/auth/callback', window.location.origin).href;
 export const recoveryUrl = () =>
   new URL('/reset-password', window.location.origin).href;
+
+export function getAuth() {
+  if (!supabase) throw new Error('Missing Supabase configuration');
+  return supabase.auth;
+}
