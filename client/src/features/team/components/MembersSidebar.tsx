@@ -1,4 +1,4 @@
-import { Crown } from 'lucide-react';
+import crown from './Crown.svg';
 import type { Team } from '../schemas/team';
 import { useSession } from '@/features/auth/hooks/useAuth';
 import { Avatar } from './Avatar';
@@ -7,41 +7,73 @@ function MemberItem({
   member,
   current,
   creator,
+  online,
 }: {
   member: Team['members'][number];
   current: boolean;
   creator: boolean;
+  online?: boolean;
 }) {
   return (
     <li className="flex items-center gap-3">
-      <Avatar name={member.display_name} current={current} />
+      <span className="relative shrink-0">
+        <Avatar name={member.display_name} current={current} />
+        {online !== undefined && (
+          <span
+            role="img"
+            aria-label={online ? 'Online' : 'Offline'}
+            className={
+              'absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-white ' +
+              (online ? 'bg-[#22c55e]' : 'bg-[#a3a3a3]')
+            }
+          />
+        )}
+      </span>
       <span className="wrap-anywhere">
         {member.display_name}
         {current ? ' (You)' : ''}
       </span>
       {creator && (
         <span title="Team creator">
-          <Crown size={16} aria-label="Team creator" />
+          <img src={crown} alt="Team creator" />
         </span>
       )}
     </li>
   );
 }
 
-export function MembersSidebar({ team }: { team: Team }) {
+export function MembersSidebar({
+  team,
+  online,
+}: {
+  team: Team;
+  online?: Set<string>;
+}) {
   const { user } = useSession();
   return (
     <aside className="absolute inset-y-0 right-0 z-10 flex w-[85%] flex-col gap-5 border-l border-line bg-white p-6 shadow-lg md:w-[280px] lg:static lg:shrink-0 lg:shadow-none">
-      <h2 className="font-semibold">Members</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">Members</h2>
+        <span role="status" className="text-[13px] text-neutral-500">
+          {online ? online.size + ' online' : 'Reconnecting…'}
+        </span>
+      </div>
       <ul className="space-y-5 overflow-y-auto">
-        {team.members.map(member => (
-          <MemberItem
-            key={member.id}
-            member={member}
-            current={member.id === user.id}
-            creator={member.id === team.created_by}
-          />
-        ))}
+        {[...team.members]
+          .sort(
+            (a, b) =>
+              Number(online?.has(b.id) ?? false) -
+              Number(online?.has(a.id) ?? false),
+          )
+          .map(member => (
+            <MemberItem
+              key={member.id}
+              member={member}
+              online={online?.has(member.id)}
+              current={member.id === user.id}
+              creator={member.id === team.created_by}
+            />
+          ))}
       </ul>
     </aside>
   );

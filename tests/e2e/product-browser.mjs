@@ -10,7 +10,10 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 const field = (page, name) => page.getByRole("textbox", { name, exact: true });
 const file = { name: "preview.png", mimeType: "image/png", buffer: png };
 async function login(user, width = 1440) {
-  const page = await browser.newPage({ viewport: { width, height: 844 } });
+  const context = await browser.newContext({
+    viewport: { width, height: 844 },
+  });
+  const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.on("pageerror", (error) => console.error(error.message.slice(0, 150)));
   await page.goto("http://localhost:5173/sign-in");
@@ -32,7 +35,7 @@ async function create(page, title, upload = false) {
 }
 try {
   const a = await fixtures.user("Alice");
-  const b = await fixtures.user("Bob", a.team.invite_code);
+
   const c = await fixtures.user("Carol");
   const alice = await login(a);
   await create(alice, "Camera");
@@ -77,7 +80,29 @@ try {
   await button(alice, "Sign out").click();
   await button(alice, "Keep editing").click();
   await alice.locator("summary").click();
+  await alice.getByText("1 online").waitFor();
+  const b = await fixtures.user("Bob", a.team.invite_code);
+  await alice.route("**/functions/v1/api/team", (route) => route.abort(), {
+    times: 1,
+  });
   const bob = await login(b, 390);
+  await alice.getByText(/Unable to refresh your team/).waitFor();
+  assert.equal(await field(alice, "Title").inputValue(), "My local edit");
+  await button(alice, "Retry").click();
+  await alice.getByText("2 online").waitFor();
+  await button(bob, "Toggle members").click();
+  await bob.getByText("2 online").waitFor();
+  await button(bob, "Close members").click();
+  const tab = await bob.context().newPage();
+  await tab.goto("http://localhost:5173/products");
+  await button(tab, "Toggle members").click();
+  await tab.getByText("2 online").waitFor({ timeout: 12000 });
+  await tab.close();
+  await alice.context().setOffline(true);
+  await alice.getByText("Reconnecting…").waitFor();
+  assert.equal(await alice.getByRole("img", { name: "Online" }).count(), 0);
+  await alice.context().setOffline(false);
+  await alice.getByText("2 online").waitFor({ timeout: 20000 });
   await button(bob, "Toggle Camera").click();
   await field(bob, "Title").fill("Bob edit");
   await bob.locator("input[type=file]").setInputFiles(file);
@@ -139,10 +164,14 @@ try {
   await button(bob, "Sign out").click();
   await button(bob, "Discard").click();
   await bob.waitForURL("**/sign-in");
+  await alice.getByText("1 online").waitFor({ timeout: 20000 });
+  await alice.getByRole("img", { name: "Offline" }).waitFor();
   const carol = await login(c, 768);
   await carol.getByText("No products yet").waitFor();
   await button(carol, "Toggle members").click();
   await carol.getByRole("complementary").waitFor();
+  await carol.getByText("1 online").waitFor();
+  assert.equal(await carol.getByText("Alice").count(), 0);
   await button(carol, "Toggle members").click();
   await carol.getByRole("complementary").waitFor({ state: "hidden" });
   console.log(

@@ -11,6 +11,7 @@
   },
   "scripts": {
     "test:gateway": "node tests/e2e/team-gateway.mjs",
+    "test:presence": "node tests/e2e/presence-gateway.mjs",
     "test:products": "node tests/e2e/product-gateway.mjs",
     "test:products:e2e": "node tests/e2e/product-browser.mjs",
     "test:e2e": "node tests/e2e/auth-onboarding.mjs"

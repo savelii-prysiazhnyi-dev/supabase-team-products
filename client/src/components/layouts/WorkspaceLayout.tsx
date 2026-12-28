@@ -1,3 +1,4 @@
+import { useTeamPresence } from '@/features/team/hooks/useTeamPresence';
 import {
   DraftGuard,
   useDraftGuard,
@@ -14,7 +15,9 @@ import { Button } from '@/components/ui/Button';
 
 export function WorkspaceLayout() {
   const { team, displayName } = useOutletContext<Membership>();
-  const roster = useRoster(useSession().user.id);
+  const { user } = useSession();
+  const roster = useRoster(user.id);
+  const online = useTeamPresence(team, user.id);
   const { signOut } = useAuth();
   const guard = useDraftGuard(signOut);
   if (!team) return null;
@@ -42,7 +45,17 @@ export function WorkspaceLayout() {
           <Outlet context={team} />
           {guard.dialog}
         </DraftGuard.Provider>
-        {roster.open && <MembersSidebar team={team} />}
+        {roster.open && (
+          <>
+            <button
+              type="button"
+              aria-label="Close members"
+              onClick={roster.toggle}
+              className="absolute inset-y-0 left-0 z-10 w-[15%] bg-black/35 md:w-[calc(100%-280px)] lg:hidden"
+            />
+            <MembersSidebar team={team} online={online} />
+          </>
+        )}
       </div>
     </main>
   );

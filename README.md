@@ -15,6 +15,7 @@ pnpm exec supabase start
 pnpm exec supabase status
 pnpm exec supabase migration up
 pnpm exec supabase seed buckets
+sh scripts/private-realtime.sh
 pnpm exec supabase functions serve
 ```
 
@@ -32,6 +33,12 @@ pnpm dev
 Open [TeamProducts](http://localhost:5173). The local client origin is fixed. The example sets `VITE_SUPABASE_URL` to `http://127.0.0.1:54321`. Adjust it to match the CLI output if needed. Set `VITE_SUPABASE_PUBLISHABLE_KEY` to the public publishable key reported by the local CLI. Restart Vite after changing configuration.
 
 Register and open the email confirmation link in Mailpit. Local [Studio](http://127.0.0.1:54323) and [Mailpit](http://127.0.0.1:54324) are also available. If membership loading fails, check the stack and function terminal, then choose **Retry**.
+
+## Private team presence
+
+Run `sh scripts/private-realtime.sh` after each local Realtime container start or restart. The pinned Docker stack seeds public access on startup. The script targets only this project's local containers, enables private-only channels and refreshes the tenant cache. For hosted projects disable **Allow public access** in [Realtime settings](https://supabase.com/docs/guides/realtime/authorization).
+
+The workspace subscribes to private `team:<team UUID>` Presence even when the drawer is closed. Profile IDs are display hints. The membership API supplies the roster and database policies enforce access. Open a second tab, close one tab and then sign out in the last one to check the online count from a teammate's window.
 
 ## Try shared drafts
 
@@ -105,7 +112,8 @@ After starting Supabase, serving functions and starting Vite, run the following 
 
 ```sh
 pnpm run test:products
+pnpm run test:presence
 pnpm run test:products:e2e
 ```
 
-These tests use local fixture teams and remove their Storage objects, products and accounts on completion. The gateway suite exercises authorization, pagination, duplicate creates, image replacement and competing updates. The browser suite covers three isolated users, a lost create response, dirty edits, conflicts, mobile editing and the tablet roster.
+These tests use local fixture teams and remove their Storage objects, products and accounts on completion. The gateway suite exercises authorization, pagination, duplicate creates, image replacement and competing updates, filtered counts and versioned transitions. The presence suite uses the installed client SDK and checks private topic isolation and public access denial. The browser suite covers three isolated users, a lost create response, dirty edits, conflicts, mobile editing and the tablet roster. It also exercises publication, soft deletion, filters, multi-tab presence and reconnects.
