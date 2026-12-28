@@ -1,0 +1,11 @@
+{
+  "name": "team-products",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "devDependencies": {
+    "supabase": "3.8.0"
+  }
+}

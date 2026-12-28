@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { app } from "./app.ts";
+
+const origin = "http://localhost:5173";
+
+Deno.test("health responds to the Vite client", async () => {
+  const response = await app.request("/api/health", { headers: { origin } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), origin);
+  assert.deepEqual(await response.json(), { status: "ok" });
+});
+
+Deno.test("preflight allows only the configured origin", async () => {
+  for (const source of [origin, "https://example.org"]) {
+    const response = await app.request("/api/health", {
+      method: "OPTIONS",
+      headers: {
+        origin: source,
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "content-type",
+      },
+    });
+    assert.equal(
+      response.headers.get("access-control-allow-origin"),
+      source === origin ? origin : null,
+    );
+    if (source === origin) {
+      assert.ok(response.ok);
+      assert.match(
+        response.headers.get("access-control-allow-methods") ?? "",
+        /GET/,
+      );
+      assert.match(
+        response.headers.get("access-control-allow-headers") ?? "",
+        /content-type/i,
+      );
+    }
+  }
+});
+
+Deno.test("rejects a cross-origin GET even if the gateway allows preflight", async () => {
+  const response = await app.request("/api/health", {
+    headers: { origin: "https://example.org" },
+  });
+  assert.equal(response.status, 403);
+});
+
+Deno.test("unknown routes return a JSON error", async () => {
+  const response = await app.request("/api/missing");
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), {
+    code: "NOT_FOUND",
+    message: "Route not found",
+  });
+});

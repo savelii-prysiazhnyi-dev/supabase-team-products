@@ -1,0 +1,16 @@
+{
+  "version": "5",
+  "specifiers": {
+    "npm:hono@5.0.6": "5.0.6"
+  },
+  "npm": {
+    "hono@5.0.6": {
+      "integrity": "sha512-1mYlei4WmYX7vg/+hN1Ok4MLmC2U6quQBOG4xBfwVIuAzmfWMckdF8N7oNqRNZrsGLF7iuhMvvxt660gf/C5SQ=="
+    }
+  },
+  "workspace": {
+    "dependencies": [
+      "npm:hono@5.0.6"
+    ]
+  }
+}

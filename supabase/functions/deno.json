@@ -1,0 +1,7 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "hono": "npm:hono@5.0.6",
+    "hono/cors": "npm:hono@5.0.6/cors"
+  }
+}
