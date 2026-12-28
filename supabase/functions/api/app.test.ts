@@ -65,3 +65,18 @@ Deno.test("team routes require authentication", async () => {
     assert.equal(response.status, 401);
   }
 });
+
+Deno.test("malformed credentials are rejected before body validation", async () => {
+  for (const authorization of ["Basic abc", "Bearer", "Bearer a b"]) {
+    const response = await app.request("/api/team/join", {
+      method: "POST",
+      headers: { authorization },
+      body: "{",
+    });
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), {
+      code: "UNAUTHORIZED",
+      message: "Sign in to continue.",
+    });
+  }
+});

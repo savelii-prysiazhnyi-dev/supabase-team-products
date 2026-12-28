@@ -50,11 +50,17 @@ try {
   assert.equal(other.body.team.members.length, 1);
   assert.equal((await call(a)).body.team.members.length, 2);
   assert.equal((await call(d)).body.team, null);
-  assert.equal(
-    (await call(d, "/join", { displayName: "Dana", inviteCode: "!!!!!!" }))
-      .status,
-    400,
-  );
+  const invalid = await call(d, "/join", { displayName: "Dana", inviteCode: "!!!!!!" });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.body.code, "INVALID_INPUT");
+  assert.ok(invalid.body.fields.inviteCode.length);
+  const spoofed = await call(d, "/create", {
+    displayName: "Dana",
+    teamName: "Unexpected team",
+    userId: a.id,
+  });
+  assert.equal(spoofed.status, 400);
+  assert.equal(spoofed.body.code, "INVALID_INPUT");
   const [j1, j2] = await Promise.all([
     call(d, "/join", { displayName: "Dana", inviteCode: code }),
     call(d, "/create", {

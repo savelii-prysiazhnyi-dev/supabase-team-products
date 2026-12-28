@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createSchema, joinSchema } from "./schemas.ts";
-import { inviteCode } from "./service.ts";
+import { generateInviteCode } from "./service.ts";
 
 Deno.test("onboarding accepts Unicode names and normalizes pasted invite codes", () => {
   assert.deepEqual(
@@ -35,5 +35,7 @@ Deno.test("onboarding rejects caller identity fields", () => {
 });
 
 Deno.test("generated invite codes have six uppercase alphanumeric characters", () => {
-  for (let i = 0; i < 100; i++) assert.match(inviteCode(), /^[A-Z0-9]{6}$/);
+  for (let i = 0; i < 100; i++) {
+    assert.match(generateInviteCode(), /^[A-Z0-9]{6}$/);
+  }
 });
