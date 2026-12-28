@@ -6,6 +6,11 @@
     "node": ">=22.22.2"
   },
   "devDependencies": {
+    "playwright": "1.66.1",
     "supabase": "3.8.0"
+  },
+  "scripts": {
+    "test:gateway": "node tests/e2e/team-gateway.mjs",
+    "test:e2e": "node tests/e2e/auth-onboarding.mjs"
   }
 }
