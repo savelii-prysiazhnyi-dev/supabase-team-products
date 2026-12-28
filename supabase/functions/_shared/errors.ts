@@ -1,3 +1,4 @@
+import { logger } from "./logger.ts";
 import { AuthError, PostgrestError } from "@supabase/supabase-js";
 import type { ErrorHandler } from "hono";
 
@@ -64,5 +65,6 @@ function publicError(error: Error): ApiError {
 
 export const errorHandler: ErrorHandler = (error, c) => {
   const { status, code, message, fields } = publicError(error);
+  if (status === 500) logger.requestFailed(error);
   return c.json({ code, message, fields }, status);
 };

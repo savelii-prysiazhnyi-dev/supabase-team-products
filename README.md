@@ -52,6 +52,8 @@ Team routes use `validateJson` from `supabase/functions/_shared/validation.ts` f
 
 The Hono `errorHandler` in `_shared/errors.ts` returns `{ code, message, fields? }`. Field errors map names to arrays of messages. Throw `ApiError` only with client-safe text. Use `.throwOnError()` on database queries or wrap returned RPC errors in `PostgrestError` after handling operation-specific retries. Unknown failures return a generic 500.
 
+The shared Edge logger emits structured warnings for image signing and deferred cleanup and errors for HTTP 500 responses. Only event names, categories and counts are recorded. Keep request data and SDK messages out of logs.
+
 ## Draft API and Storage
 
 Under `/functions/v1/api`, use `GET /products?page=1&pageSize=20` for the team page and `GET /products/:id` for a single product. Both require a verified user with a team. The list returns `items` and `total`.

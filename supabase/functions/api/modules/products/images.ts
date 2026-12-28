@@ -1,3 +1,4 @@
+import { logger } from "../../../_shared/logger.ts";
 import { type AuthEnv, privilegedClient } from "../../../_shared/auth.ts";
 import { ApiError } from "../../../_shared/errors.ts";
 
@@ -51,20 +52,26 @@ export async function signImages(client: Client, paths: string[]) {
   const urls = new Map<string, string>();
   if (!paths.length) return urls;
   try {
-    const { data } = await client.storage.from(bucket).createSignedUrls(
+    const { data, error } = await client.storage.from(bucket).createSignedUrls(
       paths,
       600,
     );
+    if (error) throw error;
     for (const item of data ?? []) {
-      if (item.path && item.signedUrl) {
-        // The local Edge runtime reaches Storage over an internal Docker host.
-        const url = new URL(item.signedUrl);
+      if (
+        item.error || !item.path || !item.signedUrl ||
+        !paths.includes(item.path)
+      ) continue;
+      const url = URL.parse(item.signedUrl);
+      if (url?.pathname.startsWith("/storage/v1/")) {
         urls.set(item.path, url.pathname + url.search);
       }
     }
   } catch {
-    console.warn("Product image signing unavailable");
+    // Report thrown, returned and per-object failures together below.
   }
+  const failed = paths.filter((path) => !urls.has(path)).length;
+  if (failed) logger.signingFailed(failed);
   return urls;
 }
 
@@ -81,6 +88,6 @@ export async function removeUnused(path: string, getClient = privilegedClient) {
     const { error } = await admin.storage.from(bucket).remove([path]);
     if (error) throw error;
   } catch {
-    console.warn("Deferred product image cleanup", path);
+    logger.cleanupDeferred();
   }
 }
