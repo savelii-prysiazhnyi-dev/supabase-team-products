@@ -53,3 +53,22 @@ it('keeps structured gateway errors and preserves cancellation', async () => {
   send.mockRejectedValue(cancelled);
   await expect(request(session, '/team', schema)).rejects.toBe(cancelled);
 });
+
+it('sends multipart patches and keeps field validation messages', async () => {
+  const fields = { image: ['Choose a valid image.'] };
+  send.mockRejectedValueOnce({
+    isAxiosError: true,
+    response: {
+      status: 400,
+      data: { code: 'INVALID_INPUT', message: 'Invalid image.', fields },
+    },
+  });
+  const body = new FormData();
+  body.set('expectedVersion', '1');
+  await expect(
+    request(session, '/products/one', schema, { method: 'PATCH', body }),
+  ).rejects.toMatchObject({ fields, status: 400 });
+  expect(send).toHaveBeenCalledWith(
+    expect.objectContaining({ method: 'PATCH', data: body }),
+  );
+});

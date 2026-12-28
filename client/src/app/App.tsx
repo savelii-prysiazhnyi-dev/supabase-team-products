@@ -1,10 +1,24 @@
-import { BrowserRouter } from 'react-router';
+import { createBrowserRouter, RouterProvider } from 'react-router';
 import { supabase } from '@/lib/supabase';
 import { AuthProvider } from './providers/AuthProvider';
 import { AppRoutes } from './router';
 
+// A data router enables navigation blocking for unsaved product edits.
+const router =
+  supabase &&
+  createBrowserRouter([
+    {
+      path: '*',
+      element: (
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      ),
+    },
+  ]);
+
 export function App() {
-  if (!supabase)
+  if (!router)
     return (
       <main className="loading">
         <h1>Missing Supabase configuration</h1>
@@ -14,11 +28,5 @@ export function App() {
         </p>
       </main>
     );
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </BrowserRouter>
-  );
+  return <RouterProvider router={router} />;
 }

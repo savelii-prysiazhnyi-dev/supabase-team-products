@@ -8,12 +8,17 @@ const api = axios.create({
   timeout: 15000,
 });
 
-const errorBody = z.object({ code: z.string(), message: z.string() });
+const errorBody = z.object({
+  code: z.string(),
+  message: z.string(),
+  fields: z.record(z.string(), z.array(z.string())).optional(),
+});
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly code: string,
     readonly status?: number,
+    readonly fields?: Record<string, string[]>,
   ) {
     super(message);
   }
@@ -23,11 +28,17 @@ export async function request<T>(
   session: Pick<Session, 'access_token'>,
   path: string,
   schema: z.ZodType<T>,
-  options: { signal?: AbortSignal; body?: object } = {},
+  options: {
+    signal?: AbortSignal;
+    body?: object;
+    method?: 'GET' | 'POST' | 'PATCH';
+    params?: Record<string, number | string>;
+  } = {},
 ): Promise<T> {
   try {
     const response = await api.request<unknown>({
-      method: options.body ? 'POST' : 'GET',
+      method: options.method ?? (options.body ? 'POST' : 'GET'),
+      params: options.params,
       url: path,
       data: options.body,
       signal: options.signal,
@@ -44,6 +55,7 @@ export async function request<T>(
       parsed.data?.message ?? 'Request failed. Please try again.',
       parsed.data?.code ?? 'REQUEST_FAILED',
       error.response?.status,
+      parsed.data?.fields,
     );
   }
 }

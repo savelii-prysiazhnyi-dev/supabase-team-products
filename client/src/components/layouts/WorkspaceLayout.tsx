@@ -1,6 +1,10 @@
+import {
+  DraftGuard,
+  useDraftGuard,
+} from '@/features/products/hooks/useDraftGuard';
 import { Outlet, useOutletContext } from 'react-router';
 import { Users } from 'lucide-react';
-import { useSession } from '@/features/auth/hooks/useAuth';
+import { useSession, useAuth } from '@/features/auth/hooks/useAuth';
 import { useRoster } from '@/features/team/hooks/useRoster';
 import { AccountMenu } from '@/features/team/components/AccountMenu';
 import { InviteCodeButton } from '@/features/team/components/InviteCodeButton';
@@ -11,6 +15,8 @@ import { Button } from '@/components/ui/Button';
 export function WorkspaceLayout() {
   const { team, displayName } = useOutletContext<Membership>();
   const roster = useRoster(useSession().user.id);
+  const { signOut } = useAuth();
+  const guard = useDraftGuard(signOut);
   if (!team) return null;
   return (
     <main className="flex h-dvh flex-col">
@@ -20,7 +26,7 @@ export function WorkspaceLayout() {
           <span className="truncate">{team.name}</span>
           <InviteCodeButton code={team.invite_code} />
         </div>
-        <AccountMenu name={displayName} />
+        <AccountMenu name={displayName} onSignOut={guard.signOut} />
         <Button
           variant="icon"
           className="size-14 rounded-none border-l border-line md:size-16"
@@ -32,7 +38,10 @@ export function WorkspaceLayout() {
         </Button>
       </header>
       <div className="relative flex min-h-0 flex-1">
-        <Outlet context={team} />
+        <DraftGuard.Provider value={guard.track}>
+          <Outlet context={team} />
+          {guard.dialog}
+        </DraftGuard.Provider>
         {roster.open && <MembersSidebar team={team} />}
       </div>
     </main>
