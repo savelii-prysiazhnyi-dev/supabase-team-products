@@ -1,3 +1,4 @@
+import { ProductActions } from './ProductActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ProductImage } from './ProductImage';
@@ -11,7 +12,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 });
 export const columns =
-  'grid grid-cols-[minmax(0,1fr)_80px] items-center sm:grid-cols-[minmax(0,1fr)_130px_100px] xl:grid-cols-[minmax(0,1fr)_18%_22%_14%]';
+  'grid grid-cols-[minmax(0,1fr)_80px] items-center md:grid-cols-[minmax(0,1fr)_130px_100px_84px] xl:grid-cols-[minmax(0,1fr)_16%_18%_12%_84px]';
 
 type Props = {
   product: Product;
@@ -45,6 +46,9 @@ export function ProductRow({ product, reveal, onReveal, pin }: Props) {
       setDirty(dirty);
     },
     [original],
+  );
+  const actions = (
+    <ProductActions product={product} disabled={dirty || pending} />
   );
   const date = new Date(product.created_at);
   function close() {
@@ -89,7 +93,7 @@ export function ProductRow({ product, reveal, onReveal, pin }: Props) {
           </div>
         </div>
         <time
-          className="hidden sm:block"
+          className="hidden md:block"
           dateTime={product.created_at}
           title={date.toLocaleString()}
         >
@@ -102,18 +106,24 @@ export function ProductRow({ product, reveal, onReveal, pin }: Props) {
           <span
             className={
               'size-2 rounded-full ' +
-              (product.status === 'active' ? 'bg-green-600' : 'bg-yellow-500')
+              {
+                active: 'bg-green-600',
+                draft: 'bg-yellow-500',
+                deleted: 'bg-red-600',
+              }[product.status]
             }
           />
-          {product.status === 'draft' ? 'Draft' : 'Active'}
+          {product.status[0].toUpperCase() + product.status.slice(1)}
         </span>
+        <div className="hidden md:block">{actions}</div>
       </div>
       {(open || dirty || pending) && (
         <div hidden={!open} className="px-4 pt-2 pb-6 md:px-8">
           <p className="mb-4 text-xs text-secondary xl:hidden">
             {product.creatorName} · {dateFormat.format(date)}
           </p>
-          {product.status === 'draft' ? (
+          <div className="mb-2 md:hidden">{actions}</div>
+          {original.status === 'draft' ? (
             <DraftForm
               key={original.version}
               id={product.id}
@@ -131,9 +141,29 @@ export function ProductRow({ product, reveal, onReveal, pin }: Props) {
               }}
             />
           ) : (
-            <p className="whitespace-pre-wrap wrap-anywhere">
-              {product.description}
-            </p>
+            <div className="flex flex-col gap-6 md:flex-row md:gap-10">
+              <div className="size-36 shrink-0 self-center md:size-[164px]">
+                <ProductImage
+                  key={original.imageUrl}
+                  product={original}
+                  preview
+                />
+              </div>
+              <div className="min-w-0 space-y-5 wrap-anywhere">
+                <h3 className="text-xl font-semibold">{original.title}</h3>
+                <p className="whitespace-pre-wrap">{original.description}</p>
+                <div className="text-[13px] text-muted">
+                  Updated {new Date(original.updated_at).toLocaleString()}
+                  {original.deleted_at && (
+                    <p>
+                      Deleted {dateFormat.format(new Date(original.deleted_at))}
+                      <br />
+                      Eligible for removal after 14 days
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
         </div>
       )}

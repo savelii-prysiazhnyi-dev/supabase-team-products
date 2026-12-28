@@ -1,4 +1,10 @@
-import { useCallback, useState } from 'react';
+import {
+  catalogParams,
+  defaultStatus,
+  type ChangeCatalog,
+} from '../schemas/catalog';
+import { CatalogFilters } from '../components/CatalogFilters';
+import { useCallback, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { Toaster, toast } from 'sonner';
 import { PackageOpen, RefreshCw } from 'lucide-react';
@@ -13,20 +19,39 @@ import { Pagination } from '../components/Pagination';
 
 export function ProductsPage() {
   const [params, setParams] = useSearchParams();
-  const size = Number(params.get('pageSize'));
-  const pageSize = [10, 20, 50].includes(size) ? size : 20;
-  const current = Number(params.get('page'));
-  const page =
-    Number.isInteger(current) && current >= 1 && current <= 1000000
-      ? current
-      : 1;
+  const filters = catalogParams(params);
+  const { page, pageSize } = filters;
+  const filtered = !!(
+    filters.q ||
+    filters.creator ||
+    filters.from ||
+    filters.to ||
+    filters.status !== defaultStatus
+  );
+  const change = useCallback<ChangeCatalog>(
+    changes => {
+      const next = new URLSearchParams(params);
+      for (const [key, value] of Object.entries({ page: 1, ...changes })) {
+        if (value === undefined) next.delete(key);
+        else next.set(key, String(value));
+      }
+      setParams(next);
+    },
+    [params, setParams],
+  );
+  const reset = () => setParams({ pageSize: String(pageSize) });
   const [creating, setCreating] = useState(false);
   const [reveal, setReveal] = useState('');
-  const products = useProducts(page, pageSize);
+  const products = useProducts(filters);
   const { items = [], total = 0 } = products.data ?? {};
   function navigate(number: number, limit = pageSize) {
-    setParams({ page: String(number), pageSize: String(limit) });
+    change({ page: number, pageSize: limit });
   }
+  const last = Math.max(1, Math.ceil(total / pageSize));
+  useEffect(() => {
+    if (products.isSuccess && !products.isPlaceholderData && page > last)
+      change({ page: last });
+  }, [products.isSuccess, products.isPlaceholderData, page, last, change]);
   function created(product: Product) {
     setCreating(false);
     toast.success('Product created', {
@@ -34,15 +59,16 @@ export function ProductsPage() {
         label: 'View product',
         onClick: () => {
           setReveal(product.id);
-          if (page !== 1) navigate(1);
+          if (page !== 1 || filtered || filters.sort === 'oldest') reset();
         },
       },
     });
   }
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-5 p-4 md:p-5 lg:gap-8 lg:p-8">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl md:text-[28px]">Products</h1>
+        <CatalogFilters filters={filters} change={change} reset={reset} />
         <div className="flex items-center gap-2">
           <Button
             aria-label="Refresh products"
@@ -56,11 +82,14 @@ export function ProductsPage() {
             />
           </Button>
           <Button
+            aria-label="Create product"
             className="min-h-9 w-auto px-4"
             onClick={() => setCreating(true)}
           >
             <img src={plus} alt="" />
-            Create product
+            <span>
+              Create<span className="hidden md:inline"> product</span>
+            </span>
           </Button>
         </div>
       </div>
@@ -89,7 +118,15 @@ export function ProductsPage() {
           products.data && (
             <>
               <Catalog
-                key={page + '-' + pageSize}
+                key={params.toString()}
+                filtered={filtered}
+                reset={reset}
+                oldest={filters.sort === 'oldest'}
+                sort={() =>
+                  change({
+                    sort: filters.sort === 'oldest' ? 'newest' : 'oldest',
+                  })
+                }
                 items={items}
                 reveal={reveal}
                 onReveal={() => setReveal('')}
@@ -119,6 +156,10 @@ export function ProductsPage() {
 }
 
 type CatalogProps = {
+  filtered: boolean;
+  reset: () => void;
+  oldest: boolean;
+  sort: () => void;
   items: Product[];
   reveal: string;
   onReveal: () => void;
@@ -127,6 +168,10 @@ type CatalogProps = {
   first: () => void;
 };
 function Catalog({
+  filtered,
+  reset,
+  oldest,
+  sort,
   items,
   reveal,
   onReveal,
@@ -155,14 +200,22 @@ function Catalog({
       <div className="grid flex-1 place-content-center justify-items-center gap-4 rounded-xl border border-line text-center">
         <PackageOpen size={40} strokeWidth={1.3} className="text-neutral-400" />
         <h2 className="text-lg font-semibold">
-          {empty ? 'No products yet' : 'This page is empty'}
+          {filtered
+            ? 'No matching products'
+            : empty
+              ? 'No products yet'
+              : 'This page is empty'}
         </h2>
         <Button
           variant="secondary"
           className="w-auto px-4"
-          onClick={empty ? create : first}
+          onClick={filtered ? reset : empty ? create : first}
         >
-          {empty ? 'Create your first product' : 'First page'}
+          {filtered
+            ? 'Reset filters'
+            : empty
+              ? 'Create your first product'
+              : 'First page'}
         </Button>
       </div>
     );
@@ -175,11 +228,17 @@ function Catalog({
         }
       >
         <span className="pl-6 sm:pl-7">Product</span>
-        <span className="hidden items-center gap-2 sm:flex">
-          Created <img src={arrow} alt="Newest first" />
-        </span>
+        <button className="hidden items-center gap-2 md:flex" onClick={sort}>
+          Created{' '}
+          <img
+            src={arrow}
+            className={oldest ? 'rotate-180' : ''}
+            alt={oldest ? 'Oldest first' : 'Newest first'}
+          />
+        </button>
         <span className="hidden xl:block">Created by</span>
         <span>Status</span>
+        <span className="hidden text-center md:block">Actions</span>
       </div>
       <div className="overflow-y-auto">
         {rows.map(product => (

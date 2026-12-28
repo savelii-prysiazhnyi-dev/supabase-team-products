@@ -19,7 +19,7 @@ export function Pagination({ page, pageSize, count, total, navigate }: Props) {
         <span className="hidden sm:inline"> products</span>
       </span>
       <div className="flex items-center gap-3 sm:gap-5">
-        <label className="hidden items-center gap-2 text-secondary sm:flex">
+        <label className="hidden items-center gap-2 text-secondary md:flex">
           Rows per page
           <select
             className="rounded-md border border-field bg-white px-2 py-1.5 text-ink"

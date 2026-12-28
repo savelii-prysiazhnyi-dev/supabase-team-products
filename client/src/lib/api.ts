@@ -32,7 +32,7 @@ export async function request<T>(
     signal?: AbortSignal;
     body?: object;
     method?: 'GET' | 'POST' | 'PATCH';
-    params?: Record<string, number | string>;
+    params?: Record<string, number | string | undefined>;
   } = {},
 ): Promise<T> {
   try {

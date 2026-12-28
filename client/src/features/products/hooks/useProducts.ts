@@ -1,9 +1,10 @@
+import type { CatalogParams } from '../schemas/catalog';
 import { useEffect, useRef } from 'react';
 import { useOutletContext } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/features/auth/hooks/useAuth';
 import type { Team } from '@/features/team/schemas/team';
-import { productApi } from '../api/productApi';
+import { productApi, type Transition } from '../api/productApi';
 import type { Product, SaveDraft } from '../schemas/product';
 
 function useScope() {
@@ -11,11 +12,20 @@ function useScope() {
   const team = useOutletContext<Team>();
   return { session, key: ['products', session.user.id, team.id] };
 }
-export function useProducts(page: number, pageSize: number) {
+export function useProducts(filters: CatalogParams) {
   const { session, key } = useScope();
   return useQuery({
-    queryKey: [...key, 'list', page, pageSize],
-    queryFn: ({ signal }) => productApi.list(session, page, pageSize, signal),
+    queryKey: [...key, 'list', filters],
+    queryFn: ({ signal }) => productApi.list(session, filters, signal),
+    placeholderData: (data, previous) => {
+      const prior = previous?.queryKey[4] as CatalogParams | undefined;
+      return previous?.queryKey[1] === key[1] &&
+        previous?.queryKey[2] === key[2] &&
+        prior?.page === filters.page &&
+        prior.pageSize === filters.pageSize
+        ? data
+        : undefined;
+    },
     retry: false,
   });
 }
@@ -31,14 +41,26 @@ export function useLatestProduct() {
     });
 }
 export function useSaveDraft() {
+  return useProductMutation(productApi.save);
+}
+export function useTransitionProduct() {
+  return useProductMutation(productApi.transition);
+}
+function useProductMutation<T extends SaveDraft | Transition>(
+  write: (
+    session: ReturnType<typeof useSession>,
+    input: T,
+    signal: AbortSignal,
+  ) => Promise<Product>,
+) {
   const { session, key } = useScope();
   const cache = useQueryClient();
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   return useMutation({
-    mutationFn: (input: SaveDraft) => {
+    mutationFn: (input: T) => {
       active.current = new AbortController();
-      return productApi.save(session, input, active.current.signal);
+      return write(session, input, active.current.signal);
     },
     onSuccess: async (product: Product) => {
       await cache.cancelQueries({ queryKey: key });

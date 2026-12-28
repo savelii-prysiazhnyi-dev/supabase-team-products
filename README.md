@@ -40,7 +40,7 @@ Register and open the email confirmation link in Mailpit. Local [Studio](http://
 3. Choose **Create product**, enter a title and description and optionally add one JPEG, PNG or WebP up to 2 MiB. Save the draft. Use the refresh button in the other window to see it.
 4. Expand the same row in both windows. Edit in both before saving either one. The second save should preserve the local edits and offer **Reload latest**. Try adding, replacing and removing an image.
 
-The catalog uses server-side pages of 10, 20 or 50 rows, newest first. Product changes refresh on local saves, window focus or manual refresh. Publishing, deletion, filters, full-text search, live presence and scheduled cleanup are later phases.
+The catalog uses server-side pages of 10, 20 or 50 rows, newest first. Product changes refresh on local saves, window focus or manual refresh. Search titles and descriptions, combine status, creator and local creation dates, or reverse the Created sort. Publish a saved draft to lock its content. Delete a draft or active product, then include Deleted in the status filter to see it. Scheduled cleanup is pending.
 
 ## Client structure
 

@@ -1,18 +1,26 @@
+import { apiParams, type CatalogParams } from '../schemas/catalog';
 import type { Session } from '@supabase/supabase-js';
 import { request } from '@/lib/api';
 import { pageSchema, productSchema, type SaveDraft } from '../schemas/product';
 
+export type Transition = {
+  id: string;
+  action: 'publish' | 'delete';
+  expectedVersion: number;
+};
 export const productApi = {
-  list: (
-    session: Session,
-    page: number,
-    pageSize: number,
-    signal: AbortSignal,
-  ) =>
+  list: (session: Session, filters: CatalogParams, signal: AbortSignal) =>
     request(session, '/products', pageSchema, {
-      params: { page, pageSize },
+      params: apiParams(filters),
       signal,
     }),
+  transition: (session: Session, input: Transition, signal: AbortSignal) =>
+    request(
+      session,
+      '/products/' + input.id + '/' + input.action,
+      productSchema,
+      { body: { expectedVersion: input.expectedVersion }, signal },
+    ),
   get: (session: Session, id: string, signal?: AbortSignal) =>
     request(session, '/products/' + id, productSchema, { signal }),
   save(session: Session, input: SaveDraft, signal?: AbortSignal) {
