@@ -14,7 +14,7 @@ export function callerClient(token: string) {
   );
 }
 
-export function onboardingClient() {
+export function privilegedClient() {
   return createClient<Database>(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,

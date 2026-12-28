@@ -5,7 +5,7 @@ import { ApiError } from "./errors.ts";
 const clientOrigin = "http://localhost:5173";
 const corsHeaders = cors({
   origin: clientOrigin,
-  allowMethods: ["GET", "POST", "OPTIONS"],
+  allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
   allowHeaders: ["Content-Type", "Authorization", "apikey", "x-client-info"],
 });
 

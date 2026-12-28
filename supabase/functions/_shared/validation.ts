@@ -31,3 +31,29 @@ export async function validateJson<S extends z.ZodType>(
   }
   return validate(schema, body);
 }
+
+export async function validateMultipart<S extends z.ZodType>(
+  request: HonoRequest,
+  schema: S,
+) {
+  const invalid = new ApiError(
+    400,
+    "INVALID_INPUT",
+    "Expected multipart form data with unique fields.",
+  );
+  if (!/^multipart\/form-data;/i.test(request.header("content-type") ?? "")) {
+    throw invalid;
+  }
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    throw invalid;
+  }
+  const values = new Map<string, FormDataEntryValue>();
+  for (const [key, value] of form) {
+    if (values.has(key)) throw invalid;
+    values.set(key, value);
+  }
+  return validate(schema, Object.fromEntries(values));
+}

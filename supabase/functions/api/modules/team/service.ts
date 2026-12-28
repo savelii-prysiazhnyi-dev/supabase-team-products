@@ -1,5 +1,5 @@
 import { PostgrestError } from "@supabase/supabase-js";
-import { type callerClient, onboardingClient } from "../../../_shared/auth.ts";
+import { type callerClient, privilegedClient } from "../../../_shared/auth.ts";
 import type { z } from "zod";
 import type { createSchema, joinSchema } from "./schemas.ts";
 
@@ -61,7 +61,7 @@ export async function createTeam(
   const existing = await getTeamMembership(client, userId);
   if (existing.team) return existing;
 
-  const admin = onboardingClient();
+  const admin = privilegedClient();
   for (let attempt = 0; attempt < 8; attempt++) {
     const { error } = await admin.rpc("create_team", {
       p_user_id: userId,
@@ -85,7 +85,7 @@ export async function joinTeam(
   const existing = await getTeamMembership(client, userId);
   if (existing.team) return existing;
 
-  const { error } = await onboardingClient().rpc("join_team", {
+  const { error } = await privilegedClient().rpc("join_team", {
     p_user_id: userId,
     p_display_name: input.displayName,
     p_invite_code: input.inviteCode,
