@@ -1,6 +1,6 @@
 # TeamProducts
 
-TeamProducts supports verified email accounts, Google sign-in, password recovery and transactional team onboarding. The workspace shows team members and the invite code.
+TeamProducts supports verified email accounts, Google sign-in, password recovery and transactional team onboarding. Teammates can create and edit shared product drafts, upload private images and resolve conflicting saves. The workspace also shows team members and the invite code.
 
 ## Local setup
 
@@ -14,6 +14,7 @@ pnpm install --frozen-lockfile
 pnpm exec supabase start
 pnpm exec supabase status
 pnpm exec supabase migration up
+pnpm exec supabase seed buckets
 pnpm exec supabase functions serve
 ```
 
@@ -32,15 +33,33 @@ Open [TeamProducts](http://localhost:5173). The local client origin is fixed. Th
 
 Register and open the email confirmation link in Mailpit. Local [Studio](http://127.0.0.1:54323) and [Mailpit](http://127.0.0.1:54324) are also available. If membership loading fails, check the stack and function terminal, then choose **Retry**.
 
+## Try shared drafts
+
+1. Register with a test address and a password of at least eight characters. Open the confirmation link from Mailpit in the same browser session. Create a team and copy its code.
+2. Register a second user in a private window and join with that code. Open confirmation links in the matching window.
+3. Choose **Create product**, enter a title and description and optionally add one JPEG, PNG or WebP up to 2 MiB. Save the draft. Use the refresh button in the other window to see it.
+4. Expand the same row in both windows. Edit in both before saving either one. The second save should preserve the local edits and offer **Reload latest**. Try adding, replacing and removing an image.
+
+The catalog uses server-side pages of 10, 20 or 50 rows, newest first. Product changes refresh on local saves, window focus or manual refresh. Publishing, deletion, filters, full-text search, live presence and scheduled cleanup are later phases.
+
 ## Client structure
 
-The React Router guards in `client/src/app/` handle session restoration, password recovery and team membership. Each signed-in user gets a separate TanStack Query cache. Auth pages use Supabase Auth directly. Team operations use the Axios client in `client/src/lib/api.ts` and validate responses with Zod. Forms use React Hook Form with the feature schemas.
+The React Router guards in `client/src/app/` handle session restoration, password recovery and team membership. Each signed-in user gets a separate TanStack Query cache. Auth pages use Supabase Auth directly. Team and product operations use the Axios client in `client/src/lib/api.ts` and validate responses with Zod. Forms use React Hook Form with the feature schemas.
 
 ## API errors and validation
 
 Team routes use `validateJson` from `supabase/functions/_shared/validation.ts` for JSON bodies. Use `validate` for already parsed values such as query parameters. Both return the normalized Zod output and reject invalid input with HTTP 400.
 
 The Hono `errorHandler` in `_shared/errors.ts` returns `{ code, message, fields? }`. Field errors map names to arrays of messages. Throw `ApiError` only with client-safe text. Use `.throwOnError()` on database queries or wrap returned RPC errors in `PostgrestError` after handling operation-specific retries. Unknown failures return a generic 500.
+
+## Draft API and Storage
+
+Under `/functions/v1/api`, use `GET /products?page=1&pageSize=20` for the team page and `GET /products/:id` for a single product. Both require a verified user with a team. The list returns `items` and `total`.
+
+- `POST /products` takes multipart `id` (UUID), `title` (1–100 characters), `description` (1–2,000 characters) and optional `image`. Reuse the same UUID after a timeout. The original creator gets the saved row on retry.
+- `PATCH /products/:id` takes multipart `expectedVersion` and at least one changed field. Omit image fields to preserve an image, send `image` to replace it or `removeImage=true` to clear it. A stale version returns 409. Missing and inaccessible IDs return 404.
+- Supabase Storage uses the private `product-images` bucket configured in `supabase/config.jsonc`. For hosted setup, provision the same private bucket with a 2 MiB limit and the same three allowed MIME types. Keep privileged credentials in the Edge runtime.
+- The database stores immutable object paths. The API returns signed paths relative to the Supabase URL, valid for ten minutes. Anyone with a signed link can use it until expiry. Failed removals are logged for the future maintenance sweep. No scheduled job runs yet.
 
 ## Editor setup
 
@@ -59,7 +78,7 @@ deno test
 
 To exercise the membership retry screen while signed in, stop the function command with Ctrl+C, run `pnpm exec supabase stop` from the root and reload the browser. Start the stack and serve functions again, then choose **Retry**. To shut down, stop Vite and the function command with Ctrl+C and run `pnpm exec supabase stop`.
 
-On a disposable local project only, run `pnpm exec supabase db reset` followed by `pnpm exec supabase migration list` from the root. Reset clears local database contents. The team onboarding migration creates the teams, profiles, policies and onboarding RPCs.
+On a disposable local project only, run `pnpm exec supabase db reset` followed by `pnpm exec supabase migration list` from the root. Reset clears local database contents. The migrations create teams, profiles, products, access policies and onboarding RPCs.
 
 ## Google sign-in
 
@@ -72,3 +91,15 @@ With the local stack running, run `pnpm exec supabase test db` and
 Chromium with `pnpm exec playwright install chromium`, start Vite with its
 local public configuration, then run `pnpm run test:e2e`. The browser test
 uses Mailpit and creates unique local test accounts. It verifies the mobile roster toggle and cleans up its verified accounts.
+
+
+## Product integration checks
+
+After starting Supabase, serving functions and starting Vite, run the following from the repository root with Chromium installed.
+
+```sh
+pnpm run test:products
+pnpm run test:products:e2e
+```
+
+These tests use local fixture teams and remove their Storage objects, products and accounts on completion. The gateway suite exercises authorization, pagination, duplicate creates, image replacement and competing updates. The browser suite covers three isolated users, a lost create response, dirty edits, conflicts, mobile editing and the tablet roster.

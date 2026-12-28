@@ -8,7 +8,7 @@ const env = Object.fromEntries(
     return [x.slice(0, i), x.slice(i + 1).replace(/^"|"$/g, "")];
   }),
 );
-const url = env.API_URL || "http://127.0.0.1:54321";
+export const url = env.API_URL || "http://127.0.0.1:54321";
 export const admin = env.SERVICE_ROLE_KEY;
 export const key = env.ANON_KEY;
 assert.ok(admin && key, "Local keys available");
