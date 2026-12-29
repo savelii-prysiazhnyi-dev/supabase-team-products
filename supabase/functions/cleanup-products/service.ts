@@ -1,4 +1,5 @@
 import { privilegedClient } from "../_shared/auth.ts";
+import { logger } from "../_shared/logger.ts";
 import { canRetire } from "../_shared/retire.ts";
 import type { Database } from "../_shared/database.types.ts";
 
@@ -46,6 +47,9 @@ export async function cleanup(makeClient = privilegedClient) {
   const { data } = await makeClient(AbortSignal.timeout(5000)).rpc(
     "cleanup_batch",
   ).throwOnError();
+  const products = data.filter((item) => item.queue === "products").length;
+  const objects = data.length - products;
+  if (products >= 25 || objects >= 25) logger.cleanupBacklog(products, objects);
   // One batch per invocation, at most ten waves of five. Give each item a
   // shared deadline across its Storage calls and conditional DB mutation.
   for (let i = 0; i < data.length; i += 5) {

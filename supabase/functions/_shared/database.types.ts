@@ -164,10 +164,19 @@ export type Database = {
           "p_invite_code": string;
           "p_user_id": string;
         };
-        Returns: undefined;
+        Returns: number;
       };
       "product_image_exists": {
         Args: { "object_path": string };
+        Returns: boolean;
+      };
+      "reserve_product_image": {
+        Args: {
+          "p_path": string;
+          "p_product_id": string;
+          "p_team_id": string;
+          "p_uploader": string;
+        };
         Returns: boolean;
       };
     };

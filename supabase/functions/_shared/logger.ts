@@ -54,6 +54,9 @@ export const logger = {
       failed,
     });
   },
+  cleanupBacklog(products: number, objects: number) {
+    log.warn({ event: "cleanup_batch_full", products, objects });
+  },
   cleanupDeferred() {
     log.warn({ event: "image_cleanup_deferred" });
   },

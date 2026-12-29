@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { AuthError, PostgrestError } from "@supabase/supabase-js";
 import { Hono } from "hono";
 import { z } from "zod";
-import { errorHandler } from "./errors.ts";
+import { ApiError, errorHandler } from "./errors.ts";
 import { validateJson } from "./validation.ts";
 
 function databaseError(code: string, message = "private") {
@@ -76,4 +76,16 @@ Deno.test("JSON validation returns the transformed output", async () => {
     body: '{"name":" Alice "}',
   });
   assert.deepEqual(await response.json(), { name: "Alice" });
+});
+
+Deno.test("throttled requests include a safe retry interval", async () => {
+  const router = new Hono();
+  router.onError(errorHandler);
+  router.get("/", () => {
+    throw new ApiError(429, "RATE_LIMITED", "Try later.", undefined, 15);
+  });
+  const response = await router.request("/");
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "15");
+  assert.equal((await response.json()).retryAfter, 15);
 });

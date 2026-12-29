@@ -9,6 +9,7 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly fields?: Partial<Record<string, string[]>>,
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -67,9 +68,10 @@ export function createErrorHandler(
   resolve: (error: Error) => ApiError = publicError,
 ): ErrorHandler {
   return (error, c) => {
-    const { status, code, message, fields } = resolve(error);
+    const { status, code, message, fields, retryAfter } = resolve(error);
+    if (retryAfter !== undefined) c.header("Retry-After", String(retryAfter));
     if (status >= 500) logger.requestFailed(error);
-    return c.json({ code, message, fields }, status);
+    return c.json({ code, message, fields, retryAfter }, status);
   };
 }
 

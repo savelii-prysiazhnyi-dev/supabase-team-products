@@ -1,5 +1,6 @@
 import { PostgrestError } from "@supabase/supabase-js";
 import { type callerClient, privilegedClient } from "../../../_shared/auth.ts";
+import { ApiError } from "../../../_shared/errors.ts";
 import type { z } from "zod";
 import type { createSchema, joinSchema } from "./schemas.ts";
 
@@ -85,10 +86,26 @@ export async function joinTeam(
   const existing = await getTeamMembership(client, userId);
   if (existing.team) return existing;
 
-  const { error } = await privilegedClient().rpc("join_team", {
+  const { data, error } = await privilegedClient().rpc("join_team", {
     p_user_id: userId,
     p_display_name: input.displayName,
     p_invite_code: input.inviteCode,
   });
+  if (data === -1) {
+    throw new ApiError(
+      400,
+      "INVALID_INVITE_CODE",
+      "This invite code is invalid.",
+    );
+  }
+  if (data && data > 0) {
+    throw new ApiError(
+      429,
+      "RATE_LIMITED",
+      `Too many invite attempts. Try again in ${data} seconds.`,
+      undefined,
+      data,
+    );
+  }
   return loadAssignedMembership(client, userId, error);
 }

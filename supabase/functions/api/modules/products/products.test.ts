@@ -7,6 +7,7 @@ import { createSchema, editSchema, listSchema } from "./schemas.ts";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../../../_shared/database.types.ts";
 import { removeUnused } from "./images.ts";
+import { editProduct } from "./service.ts";
 
 Deno.test("products authenticate reads and writes before validation and allow PATCH preflight", async () => {
   for (const method of ["GET", "PATCH", "POST"]) {
@@ -128,4 +129,46 @@ Deno.test("cleanup rechecks references and tolerates a failed removal before ret
   assert.equal(attempts, 1);
   await remove();
   assert.equal(attempts, 2);
+});
+
+Deno.test("a missed conditional edit cannot succeed merely because the image path matches", async () => {
+  const id = crypto.randomUUID();
+  const teamId = crypto.randomUUID();
+  const userId = crypto.randomUUID();
+  const path = `${teamId}/${id}/${crypto.randomUUID()}.png`;
+  const row = {
+    id,
+    team_id: teamId,
+    created_by: userId,
+    title: "Original",
+    description: "Description",
+    status: "draft",
+    version: 1,
+    image_path: path,
+    profiles: { display_name: "Alice" },
+  };
+  let read = 0;
+  const client = createClient<Database>("https://local.test", "test", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    db: { retry: false },
+    global: {
+      fetch: (_url, init) => {
+        if (init?.method === "PATCH") return Promise.resolve(Response.json([]));
+        read++;
+        return Promise.resolve(
+          Response.json([
+            read === 1 ? row : { ...row, version: 2, title: "Teammate's edit" },
+          ]),
+        );
+      },
+    },
+  });
+  await assert.rejects(
+    editProduct({ client, userId, teamId }, id, {
+      expectedVersion: 1,
+      title: "My edit",
+      imagePath: path,
+    }),
+    { status: 409, code: "CONFLICT" },
+  );
 });

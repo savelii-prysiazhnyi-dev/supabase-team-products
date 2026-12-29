@@ -4,7 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { ApiError } from '@/lib/api';
-import { draftSchema, type Draft, type Product } from '../schemas/product';
+import {
+  draftSchema,
+  type Draft,
+  type Product,
+  type CreateAttempt,
+} from '../schemas/product';
 import { useLatestProduct, useSaveDraft } from '../hooks/useProducts';
 import { DraftGuard } from '../hooks/useDraftGuard';
 import { ImagePicker } from './ImagePicker';
@@ -38,7 +43,7 @@ export function DraftForm({
   onReload,
 }: Props) {
   const [image, setImage] = useState<File | null>();
-  const originalImage = useRef<File | null | undefined>(undefined);
+  const createAttempt = useRef<CreateAttempt | undefined>(undefined);
   const [confirmReload, setConfirmReload] = useState(false);
   const [reloading, setReloading] = useState(false);
   const [reloadFailed, setReloadFailed] = useState(false);
@@ -80,26 +85,22 @@ export function DraftForm({
         id,
         expectedVersion: (product ?? recovered)?.version,
         image: recovered?.hasImage && !image ? null : image,
+        createAttempt: product || recovered ? undefined : createAttempt,
       });
       if (
         saved.replayed &&
         (input.title !== saved.title ||
           input.description !== saved.description ||
           !!image !== saved.hasImage ||
-          image !== originalImage.current)
+          (saved.hasImage &&
+            (image !== createAttempt.current?.image ||
+              saved.imageId !== createAttempt.current?.imageId)))
       ) {
         setRecovered(saved);
         return;
       }
       onSaved(saved);
     } catch (error) {
-      if (
-        !product &&
-        error instanceof ApiError &&
-        (!error.status || error.status >= 500)
-      ) {
-        originalImage.current = image;
-      }
       if (error instanceof ApiError) {
         for (const key of ['title', 'description'] as const) {
           const message = error.fields?.[key]?.[0];
@@ -174,8 +175,9 @@ export function DraftForm({
         </div>
         {recovered && (
           <p className="mt-4">
-            Your draft was already created. Review these changes before updating
-            it.
+            {recovered.status === 'draft'
+              ? 'Your draft was already created. Review these changes before updating it.'
+              : 'Your product was already created and is now locked. Copy any unsaved changes before closing.'}
           </p>
         )}
         {conflict && onReload ? (
@@ -215,7 +217,10 @@ export function DraftForm({
             type="submit"
             className="w-auto px-5"
             pending={pending}
-            disabled={!!product && !dirty}
+            disabled={
+              (!!product && !dirty) ||
+              (!!recovered && recovered.status !== 'draft')
+            }
           >
             {product || recovered ? 'Save' : 'Save as draft'}
           </Button>

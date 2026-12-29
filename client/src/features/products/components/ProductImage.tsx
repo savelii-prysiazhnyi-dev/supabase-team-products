@@ -36,7 +36,13 @@ export function ProductImage({
     }
     setLoading(true);
     try {
-      setReplacement((await latest(product.id)).imageUrl);
+      const refreshed = await latest(product.id);
+      setReplacement(
+        refreshed.version === product.version ||
+          (product.imageId != null && refreshed.imageId === product.imageId)
+          ? refreshed.imageUrl
+          : null,
+      );
     } catch {
       setReplacement(null);
     } finally {

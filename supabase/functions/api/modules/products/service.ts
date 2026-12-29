@@ -42,6 +42,7 @@ async function present({ client }: Scope, rows: Row[]) {
     ...row,
     creatorName: profiles.display_name,
     hasImage: !!image_path,
+    imageId: image_path?.split("/").at(-1) ?? null,
     imageUrl: image_path ? urls.get(image_path) ?? null : null,
   }));
 }
@@ -132,7 +133,7 @@ export async function editProduct(scope: Scope, id: string, input: EditInput) {
   }
   const uploaded = input.imagePath;
   const image_path = input.removeImage ? null : uploaded;
-  const { data, error } = await scope.client.from("products").update({
+  const { data, error, status } = await scope.client.from("products").update({
     title: input.title,
     description: input.description,
     image_path,
@@ -145,7 +146,16 @@ export async function editProduct(scope: Scope, id: string, input: EditInput) {
   let saved = data;
   if (!saved) {
     const current = await findProduct(scope, id);
-    if (uploaded && current?.image_path === uploaded) saved = current;
+    if (
+      error && (status === 0 || status >= 500) && uploaded &&
+      uploaded !== before.image_path &&
+      current?.image_path === uploaded &&
+      current.version === input.expectedVersion + 1 &&
+      current.status === "draft" &&
+      (input.title === undefined || current.title === input.title) &&
+      (input.description === undefined ||
+        current.description === input.description)
+    ) saved = current;
     else {
       if (error) throw new PostgrestError(error);
       if (!current) throw missing();

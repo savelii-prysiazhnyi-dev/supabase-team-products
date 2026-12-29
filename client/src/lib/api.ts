@@ -11,6 +11,7 @@ const api = axios.create({
 const errorBody = z.object({
   code: z.string(),
   message: z.string(),
+  retryAfter: z.int().positive().optional(),
   fields: z.record(z.string(), z.array(z.string())).optional(),
 });
 export class ApiError extends Error {
@@ -19,6 +20,7 @@ export class ApiError extends Error {
     readonly code: string,
     readonly status?: number,
     readonly fields?: Record<string, string[]>,
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -56,6 +58,7 @@ export async function request<T>(
       parsed.data?.code ?? 'REQUEST_FAILED',
       error.response?.status,
       parsed.data?.fields,
+      parsed.data?.retryAfter,
     );
   }
 }

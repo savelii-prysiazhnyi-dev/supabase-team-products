@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { ApiError } from '@/lib/api';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/Button';
@@ -25,12 +27,37 @@ export function JoinTeamForm({
     defaultValues: { displayName, inviteCode: '' },
   });
   const mutation = useAssignTeam(useSession());
-  const error = errors.inviteCode?.message ?? mutation.error?.message;
+  const resetMutation = mutation.reset;
+  const [retryAt, setRetryAt] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (mutation.error instanceof ApiError && mutation.error.retryAfter) {
+      setRetryAt(Date.now() + mutation.error.retryAfter * 1000);
+      setSeconds(mutation.error.retryAfter);
+    }
+  }, [mutation.error]);
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      setSeconds(remaining);
+      if (!remaining) {
+        setRetryAt(0);
+        resetMutation();
+      }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [retryAt, resetMutation]);
+  const error = seconds
+    ? `Too many invite attempts. Try again in ${seconds} seconds.`
+    : (errors.inviteCode?.message ?? mutation.error?.message);
   return (
     <>
       <form
         className="grid gap-5"
-        onSubmit={handleSubmit(input => mutation.mutate(input))}
+        onSubmit={handleSubmit(input => {
+          if (!seconds && !mutation.isPending) mutation.mutate(input);
+        })}
       >
         <Field
           className="rounded-none"
@@ -51,6 +78,7 @@ export function JoinTeamForm({
                 },
               }}
               pending={mutation.isPending}
+              disabled={seconds > 0}
               invalid={!!error}
             />
           )}

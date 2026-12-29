@@ -1,3 +1,4 @@
+import { ApiError } from "../../../_shared/errors.ts";
 import { canRetire } from "../../../_shared/retire.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { type AuthEnv, privilegedClient } from "../../../_shared/auth.ts";
@@ -11,11 +12,23 @@ export async function authorizeUpload(
   id: string,
   extension: "jpg" | "png" | "webp",
 ) {
+  id = id.toLowerCase();
   const path = teamId + "/" + id + "/" + crypto.randomUUID() + "." +
     extension;
   const admin = privilegedClient();
-  await admin.from("product_image_uploads").insert({ path, uploader: userId })
-    .throwOnError();
+  const { data } = await admin.rpc("reserve_product_image", {
+    p_team_id: teamId,
+    p_product_id: id,
+    p_uploader: userId,
+    p_path: path,
+  }).throwOnError();
+  if (!data) {
+    throw new ApiError(
+      429,
+      "UPLOAD_LIMIT",
+      "Image upload quota reached. Try again after outstanding uploads are cleaned up or the daily quota resets.",
+    );
+  }
   return path;
 }
 

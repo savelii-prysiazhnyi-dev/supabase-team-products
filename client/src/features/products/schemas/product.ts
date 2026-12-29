@@ -29,6 +29,7 @@ export const productSchema = z.object({
   updated_at: z.string(),
   deleted_at: z.string().nullable(),
   hasImage: z.boolean(),
+  imageId: z.string().nullable().optional(),
   imageUrl: z.string().startsWith('/storage/v1/').nullable(),
   replayed: z.boolean().optional(),
 }) satisfies z.ZodType<Omit<Row, 'image_path' | 'search_vector'>>;
@@ -37,8 +38,10 @@ export const pageSchema = z.object({
   items: z.array(productSchema),
   total: z.int().nonnegative(),
 });
+export type CreateAttempt = { image?: File | null; imageId: string | null };
 export type SaveDraft = Draft & {
   id: string;
   expectedVersion?: number;
   image?: File | null;
+  createAttempt?: { current?: CreateAttempt };
 };

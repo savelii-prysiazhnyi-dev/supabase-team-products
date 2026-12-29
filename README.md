@@ -55,9 +55,11 @@ The React Router guards in `client/src/app/` handle session restoration, passwor
 
 ## API errors and validation
 
+Team join permits five failed attempts per verified user in a 60-second window. Subsequent attempts receive HTTP 429 and a `Retry-After` header until the window expires. Team and product requests are limited to 64 KiB.
+
 Team routes use `validateJson` from `supabase/functions/_shared/validation.ts` for JSON bodies. Use `validate` for already parsed values such as query parameters. Both return the normalized Zod output and reject invalid input with HTTP 400.
 
-The Hono `errorHandler` in `_shared/errors.ts` returns `{ code, message, fields? }`. Field errors map names to arrays of messages. Throw `ApiError` only with client-safe text. Use `.throwOnError()` on database queries or wrap returned RPC errors in `PostgrestError` after handling operation-specific retries. Unknown failures return a generic 500.
+The Hono `errorHandler` in `_shared/errors.ts` returns `{ code, message, fields?, retryAfter? }`. Field errors map names to arrays of messages. Throw `ApiError` only with client-safe text. Use `.throwOnError()` on database queries or wrap returned RPC errors in `PostgrestError` after handling operation-specific retries. Unknown failures return a generic 500.
 
 The shared Edge logger uses Pino 10.4.0 with its portable browser build. It emits JSON records with ISO timestamps and severity labels through the native Supabase logging channels. Events cover image signing, deferred cleanup, cleanup completion and HTTP 500 errors. Only controlled event names, categories and counts are recorded. Keep request data and SDK messages out of logs.
 
@@ -118,13 +120,13 @@ pnpm run test:products:e2e
 
 These tests use local fixture teams and remove their Storage objects, products and accounts on completion. The gateway suite exercises authorization, pagination, duplicate creates, image replacement and competing updates, filtered counts and versioned transitions. The presence suite uses the installed client SDK and checks private topic isolation and public access denial. The browser suite covers three isolated users, a lost create response, dirty edits, conflicts, mobile editing and the tablet roster. It also exercises publication, soft deletion, filters, multi-tab presence and reconnects.
 
-Request a fresh upload path with `POST /products/:id/uploads` and JSON `{"extension":"png"}` (also jpg or webp). Upload the file directly to the private product-images bucket using Supabase JS and the authenticated session, with upsert disabled. Submit only the path with the product metadata. Storage enforces the 2 MiB and MIME restrictions. The client checks size and MIME, and the server does not decode image bytes. The product transaction consumes the uploader's ticket. Retirement revokes the ticket before checking references. Failed or abandoned uploads are eligible for the orphan sweep after 24 hours.
+Request a fresh upload path with `POST /products/:id/uploads` and JSON `{"extension":"png"}` (also jpg or webp). Upload the file directly to the private product-images bucket using Supabase JS and the authenticated session, with upsert disabled. Submit only the path with the product metadata. Storage enforces the 2 MiB and MIME restrictions. The client checks size and MIME, and the server does not decode image bytes. The product transaction consumes the uploader's ticket. Retirement revokes the ticket before checking references. Tickets expire after 24 hours for both upload and attachment. Each user is limited to 10 outstanding reservations and 25 issued paths per UTC day. Each team is limited to 25 outstanding reservations and 100 issued paths per UTC day. Failed or abandoned uploads are eligible for the orphan sweep after 24 hours.
 
 ## Scheduled cleanup
 
 The `cleanup-products` Edge Function uses Hono. Its entry point serves the app, scheduled dispatch authentication runs in `middleware.ts`, and `service.ts` performs the bounded cleanup. It shares the API error handler factory and Pino logger.
 
-The migration installs a paused daily job named `cleanup-products` at 03:00 UTC. The worker permanently deletes products strictly older than 14 days from deletion and unreferenced objects older than 24 hours. Each invocation processes up to 25 products and 25 objects, with five concurrent operations and a four-second deadline per item. A persistent cursor advances past failed items and wraps for retries. Large backlogs can take multiple invocations.
+The migration installs a paused daily job named `cleanup-products` at 03:00 UTC. The worker permanently deletes products strictly older than 14 days from deletion and unreferenced objects older than 24 hours. Each invocation processes up to 25 products and 25 objects, with five concurrent operations and a four-second deadline per item. A persistent cursor advances past failed items and wraps for retries. Large backlogs can take multiple invocations. A `cleanup_batch_full` warning records saturated queues. Monitor repeated full batches and Storage growth, and schedule additional authorized maintenance invocations if needed.
 
 Generate a random 32-byte hex signing key and configure it as the Edge runtime secret `CLEANUP_TOKEN` and Vault secret `cleanup_token`. Configure Vault `cleanup_url` with the full worker URL (locally `http://kong:8000/functions/v1/cleanup-products`). Set the runtime key in the shell before serving locally. The API continues to work if the cleanup key is absent, and the worker returns 503. In production provide the key using the hosted secrets manager. Keep both copies private.
 

@@ -3,7 +3,12 @@ import type { Session } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { supabase } from '@/lib/supabase';
 import { ApiError, request } from '@/lib/api';
-import { pageSchema, productSchema, type SaveDraft } from '../schemas/product';
+import {
+  pageSchema,
+  productSchema,
+  type SaveDraft,
+  type Product,
+} from '../schemas/product';
 
 export type Transition = {
   id: string;
@@ -25,7 +30,22 @@ export const productApi = {
     ),
   get: (session: Session, id: string, signal?: AbortSignal) =>
     request(session, '/products/' + id, productSchema, { signal }),
-  async save(session: Session, input: SaveDraft, signal?: AbortSignal) {
+  async save(
+    session: Session,
+    input: SaveDraft,
+    signal?: AbortSignal,
+  ): Promise<Product> {
+    // An uncertain create may already have committed. Reconcile before another upload.
+    if (input.createAttempt?.current && input.expectedVersion === undefined) {
+      try {
+        const saved = await productApi.get(session, input.id, signal);
+        if (saved.created_by !== session.user.id)
+          throw new ApiError('Product already exists.', 'CONFLICT', 409);
+        return { ...saved, replayed: true };
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      }
+    }
     const body = new FormData();
     body.set('title', input.title);
     body.set('description', input.description);
@@ -68,6 +88,15 @@ export const productApi = {
       });
     }
     body.set('id', input.id);
+    if (input.createAttempt) {
+      input.createAttempt.current = {
+        image: input.image,
+        imageId:
+          String(body.get('imagePath') ?? '')
+            .split('/')
+            .at(-1) || null,
+      };
+    }
     return request(session, '/products', productSchema, {
       body,
       method: 'POST',

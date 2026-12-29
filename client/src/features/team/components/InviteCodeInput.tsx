@@ -9,8 +9,9 @@ type Props = {
   field: ControllerRenderProps<JoinTeam, 'inviteCode'>;
   pending: boolean;
   invalid: boolean;
+  disabled?: boolean;
 };
-export function InviteCodeInput({ field, pending, invalid }: Props) {
+export function InviteCodeInput({ field, pending, invalid, disabled }: Props) {
   return (
     <div>
       <Label className="font-medium" htmlFor="invite">
@@ -62,7 +63,7 @@ export function InviteCodeInput({ field, pending, invalid }: Props) {
           type="submit"
           aria-label="Join team"
           hidden={field.value.length < 6}
-          disabled={pending || field.value.length < 6}
+          disabled={disabled || pending || field.value.length < 6}
           className="absolute right-1 grid size-11 place-items-center hover:bg-neutral-100"
         >
           {pending ? <Spinner /> : <img src={arrowRight} alt="" />}

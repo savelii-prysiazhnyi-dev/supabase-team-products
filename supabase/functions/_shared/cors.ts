@@ -6,6 +6,7 @@ const clientOrigin = "http://localhost:5173";
 const corsHeaders = cors({
   origin: clientOrigin,
   allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
+  exposeHeaders: ["Retry-After"],
   allowHeaders: ["Content-Type", "Authorization", "apikey", "x-client-info"],
 });
 
