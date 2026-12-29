@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import arrowRight from './ArrowRight.svg';
 import { Label } from '@/components/ui/Label';
 import { Spinner } from '@/components/ui/Spinner';
 import { cn } from '@/lib/utils';
@@ -16,7 +16,7 @@ export function InviteCodeInput({ field, pending, invalid }: Props) {
       <Label className="font-medium" htmlFor="invite">
         Invite code
       </Label>
-      <div className="relative mt-2 flex h-16 items-center border border-ink focus-within:ring-1">
+      <div className="relative mt-2 flex h-[62px] items-center border border-ink focus-within:ring-1">
         <input
           {...field}
           id="invite"
@@ -32,7 +32,8 @@ export function InviteCodeInput({ field, pending, invalid }: Props) {
           }}
           aria-invalid={invalid}
           className={cn(
-            'absolute inset-y-0 left-0 w-[calc(100%-56px)] px-3 font-mono',
+            'absolute inset-y-0 left-0 w-full px-3 font-mono',
+            field.value.length >= 6 && 'w-[calc(100%-52px)]',
             field.value.length <= 6 && 'opacity-0',
           )}
           onChange={e => field.onChange(e.target.value.trim().toUpperCase())}
@@ -40,7 +41,7 @@ export function InviteCodeInput({ field, pending, invalid }: Props) {
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none flex flex-1 gap-3 p-3',
+            'pointer-events-none flex min-w-0 flex-1 justify-between pr-[65px] pl-[15px]',
             field.value.length > 6 && 'invisible',
           )}
         >
@@ -48,8 +49,8 @@ export function InviteCodeInput({ field, pending, invalid }: Props) {
             <span
               key={i}
               className={cn(
-                'flex-1 text-center font-mono text-2xl border-b border-neutral-400',
-                field.value.length === i && 'border-b-2 border-ink',
+                'h-7 w-[26px] min-w-0 border-b border-field text-center font-mono text-[22px] leading-6',
+                field.value.length === i && 'border-ink',
                 invalid && 'border-red-600',
               )}
             >
@@ -60,10 +61,11 @@ export function InviteCodeInput({ field, pending, invalid }: Props) {
         <button
           type="submit"
           aria-label="Join team"
-          disabled={pending}
-          className="m-2 bg-ink p-2.5 text-white"
+          hidden={field.value.length < 6}
+          disabled={pending || field.value.length < 6}
+          className="absolute right-1 grid size-11 place-items-center hover:bg-neutral-100"
         >
-          {pending ? <Spinner /> : <ArrowRight size={20} />}
+          {pending ? <Spinner /> : <img src={arrowRight} alt="" />}
         </button>
       </div>
     </div>

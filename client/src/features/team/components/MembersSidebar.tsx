@@ -23,7 +23,7 @@ function MemberItem({
             role="img"
             aria-label={online ? 'Online' : 'Offline'}
             className={
-              'absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-white ' +
+              'absolute right-0 bottom-0 size-3 rounded-full border-2 border-white ' +
               (online ? 'bg-[#22c55e]' : 'bg-[#a3a3a3]')
             }
           />
@@ -58,7 +58,7 @@ export function MembersSidebar({
           {online ? online.size + ' online' : 'Reconnecting…'}
         </span>
       </div>
-      <ul className="space-y-5 overflow-y-auto">
+      <ul className="min-h-0 flex-1 space-y-5 overflow-y-auto">
         {[...team.members]
           .sort(
             (a, b) =>

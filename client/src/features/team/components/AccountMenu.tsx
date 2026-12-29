@@ -24,7 +24,11 @@ export function AccountMenu({
       <div className="absolute z-20 top-full right-0 mt-2 w-60 max-w-[70vw] wrap-anywhere rounded-lg border border-line bg-white p-4 shadow-lg">
         <b>{name}</b>
         <p>{user.email}</p>
-        <Button variant="plain" className="mt-4" onClick={onSignOut}>
+        <Button
+          variant="secondary"
+          className="mt-4 min-h-9"
+          onClick={onSignOut}
+        >
           Sign out
         </Button>
       </div>

@@ -86,10 +86,14 @@ try {
   );
   const bob = await register(emails[1]);
   await bob.getByLabel("Display name").fill("Bob");
-  await bob.getByRole("textbox", { name: "Invite code" }).fill("ZZZZZZ");
+  const join = bob.getByRole("button", { name: "Join team" });
+  const invite = bob.getByRole("textbox", { name: "Invite code" });
+  assert.equal(await join.count(), 0);
+  await invite.fill("ABC");
+  assert.equal(await join.count(), 0);
+  await invite.fill("ZZZZZZ");
   await bob.getByRole("button", { name: "Join team" }).click();
   await bob.getByRole("alert").waitFor();
-  const invite = bob.getByRole("textbox", { name: "Invite code" });
   await invite.focus();
   await invite.evaluate((input, code) => {
     const clipboardData = new DataTransfer();
@@ -121,6 +125,12 @@ try {
   await dana.getByRole("heading", { name: "Join your team" }).waitFor();
   await alice.reload();
   await alice.getByText("Bob", { exact: true }).waitFor();
+  const members = alice.getByRole("complementary").getByRole("list");
+  await members.getByRole("img", { name: "Online" }).first().waitFor();
+  assert.equal(
+    await members.evaluate((list) => list.scrollHeight > list.clientHeight),
+    false,
+  );
   const toggle = alice.getByRole("button", { name: "Toggle members" });
   await alice.setViewportSize({ width: 390, height: 844 });
   await alice.getByRole("complementary").waitFor({ state: "hidden" });
@@ -170,7 +180,7 @@ try {
       console.log(
         "Browser state:",
         new URL(page.url()).pathname,
-        await page.getByRole("alert").allTextContents(),
+        await page.getByRole("alert").allTextContents().catch(() => []),
       );
     }
   }
