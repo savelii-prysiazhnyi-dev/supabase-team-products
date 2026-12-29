@@ -2,19 +2,34 @@ import type { MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
 import { ApiError } from "./errors.ts";
 
-const clientOrigin = "http://localhost:5173";
-const corsHeaders = cors({
-  origin: clientOrigin,
-  allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
-  exposeHeaders: ["Retry-After"],
-  allowHeaders: ["Content-Type", "Authorization", "apikey", "x-client-info"],
-});
-
-export const localCors: MiddlewareHandler = async (c, next) => {
-  // The local gateway answers preflight and rewrites CORS headers to "*".
-  const origin = c.req.header("Origin");
-  if (origin && origin !== clientOrigin) {
-    throw new ApiError(403, "ORIGIN_DENIED", "Origin not allowed");
+export function createCors(
+  config = "http://localhost:5173",
+): MiddlewareHandler {
+  const origins = config.split(",").map((value) => value.trim());
+  for (const origin of origins) {
+    const url = URL.parse(origin);
+    if (
+      !url || url.origin !== origin ||
+      (url.protocol !== "https:" && origin !== "http://localhost:5173")
+    ) {
+      throw new Error(
+        "APP_ORIGINS must contain exact HTTPS origins or the local Vite origin.",
+      );
+    }
   }
-  return await corsHeaders(c, next);
-};
+  const corsHeaders = cors({
+    origin: origins,
+    allowMethods: ["GET", "POST", "PATCH", "OPTIONS"],
+    exposeHeaders: ["Retry-After"],
+    allowHeaders: ["Content-Type", "Authorization", "apikey", "x-client-info"],
+  });
+
+  return async (c, next) => {
+    // The local gateway answers preflight and rewrites CORS headers to "*".
+    const origin = c.req.header("Origin");
+    if (origin && !origins.includes(origin)) {
+      throw new ApiError(403, "ORIGIN_DENIED", "Origin not allowed");
+    }
+    return await corsHeaders(c, next);
+  };
+}
