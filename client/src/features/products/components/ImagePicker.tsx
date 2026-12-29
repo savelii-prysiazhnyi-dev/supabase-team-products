@@ -105,6 +105,10 @@ export function ImagePicker({ product, file, change, error }: Props) {
           </span>
           <span className="text-xs text-secondary">
             JPEG, PNG, WebP · 2 MiB max
+            <br />
+            Still images · 4096 px per side
+            <br />
+            4,194,304 pixels max
           </span>
         </button>
       )}

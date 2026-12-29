@@ -5,6 +5,25 @@ export type Json = string | number | boolean | null | {
 export type Database = {
   "public": {
     Tables: {
+      "product_image_uploads": {
+        Row: {
+          "created_at": string;
+          "path": string;
+          "uploader": string;
+        };
+        ComputedFields: never;
+        Insert: {
+          "created_at"?: string;
+          "path": string;
+          "uploader": string;
+        };
+        Update: {
+          "created_at"?: string;
+          "path"?: string;
+          "uploader"?: string;
+        };
+        Relationships: [];
+      };
       "products": {
         Row: {
           "created_at": string;

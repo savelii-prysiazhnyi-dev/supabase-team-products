@@ -1,46 +1,22 @@
 import { logger } from "../../../_shared/logger.ts";
 import { type AuthEnv, privilegedClient } from "../../../_shared/auth.ts";
-import { ApiError } from "../../../_shared/errors.ts";
+import { imageExtension } from "./decode.ts";
 
 type Client = AuthEnv["Variables"]["client"];
 const bucket = "product-images";
 
-export async function imageExtension(file: File) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const view = new DataView(bytes.buffer);
-  const match = (at: number, ...pattern: number[]) =>
-    pattern.every((b, i) => bytes[at + i] === b);
-  if (
-    file.type === "image/png" && bytes.length >= 57 &&
-    match(0, 137, 80, 78, 71, 13, 10, 26, 10) &&
-    match(8, 0, 0, 0, 13, 73, 72, 68, 82) && view.getUint32(16) &&
-    view.getUint32(20) &&
-    match(bytes.length - 12, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130)
-  ) return "png";
-  if (
-    file.type === "image/jpeg" && bytes.length >= 32 &&
-    match(0, 255, 216, 255) && match(bytes.length - 2, 255, 217) &&
-    bytes.some((b, i) => b === 255 && bytes[i + 1] === 218)
-  ) return "jpg";
-  if (
-    file.type === "image/webp" && bytes.length >= 26 &&
-    match(0, 82, 73, 70, 70) && view.getUint32(4, true) === bytes.length - 8 &&
-    match(8, 87, 69, 66, 80, 86, 80, 56) && [32, 76, 88].includes(bytes[15])
-  ) return "webp";
-  throw new ApiError(400, "INVALID_INPUT", "Invalid image.", {
-    image: ["Choose a valid JPEG, PNG or WebP image."],
-  });
-}
-
 export async function uploadImage(
-  client: Client,
+  userId: string,
   teamId: string,
   id: string,
   file: File,
 ) {
   const path = teamId + "/" + id + "/" + crypto.randomUUID() + "." +
     await imageExtension(file);
-  const { error } = await client.storage.from(bucket).upload(path, file, {
+  const admin = privilegedClient();
+  await admin.from("product_image_uploads").insert({ path, uploader: userId })
+    .throwOnError();
+  const { error } = await admin.storage.from(bucket).upload(path, file, {
     upsert: false,
     contentType: file.type,
   });
@@ -80,6 +56,8 @@ export async function signImages(client: Client, paths: string[]) {
 export async function removeUnused(path: string, getClient = privilegedClient) {
   try {
     const admin = getClient();
+    await admin.from("product_image_uploads").delete().eq("path", path)
+      .throwOnError();
     const { data } = await admin.from("products").select("id").eq(
       "image_path",
       path,

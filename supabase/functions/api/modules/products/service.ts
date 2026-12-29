@@ -114,7 +114,7 @@ export async function createProduct(
   const existing = await findProduct(scope, id);
   if (existing) return existingDraft(scope, existing);
   const path = image
-    ? await uploadImage(scope.client, scope.teamId, id, image)
+    ? await uploadImage(scope.userId, scope.teamId, id, image)
     : null;
   const { data, error } = await scope.client.from("products").insert({
     id,
@@ -142,7 +142,7 @@ export async function editProduct(scope: Scope, id: string, input: EditInput) {
     throw conflict();
   }
   const uploaded = input.image
-    ? await uploadImage(scope.client, scope.teamId, id, input.image)
+    ? await uploadImage(scope.userId, scope.teamId, id, input.image)
     : undefined;
   const image_path = input.removeImage ? null : uploaded;
   const { data, error } = await scope.client.from("products").update({

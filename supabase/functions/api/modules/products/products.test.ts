@@ -6,7 +6,8 @@ import { app } from "../../app.ts";
 import { createSchema, editSchema, listSchema } from "./schemas.ts";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../../../_shared/database.types.ts";
-import { imageExtension, removeUnused } from "./images.ts";
+import { imageExtension } from "./decode.ts";
+import { removeUnused } from "./images.ts";
 
 Deno.test("products authenticate reads and writes before validation and allow PATCH preflight", async () => {
   for (const method of ["GET", "PATCH", "POST"]) {
@@ -123,7 +124,7 @@ Deno.test("cleanup rechecks references and tolerates a failed removal before ret
     auth: { autoRefreshToken: false, persistSession: false },
     global: {
       fetch: (_url, init) => {
-        if (init?.method === "DELETE") {
+        if (String(_url).includes("/storage/") && init?.method === "DELETE") {
           attempts++;
           return Promise.resolve(
             attempts === 1

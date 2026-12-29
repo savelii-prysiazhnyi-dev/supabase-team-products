@@ -1,6 +1,7 @@
 {
   "nodeModulesDir": "none",
   "imports": {
+    "photon": "npm:@cf-wasm/photon@0.4.2/node",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.121.0",
     "zod": "npm:zod@4.6.7",
     "hono": "npm:hono@5.0.6",

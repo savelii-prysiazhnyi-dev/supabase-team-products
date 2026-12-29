@@ -60,6 +60,17 @@ try {
     (await write(c, { expectedVersion: 1, title: "Other" })).status,
     404,
   );
+  const untrusted = a.team.id + "/" + id + "/" + crypto.randomUUID() + ".png";
+  const direct = await fetch(url + "/storage/v1/object/product-images/" + untrusted, {
+    method: "POST",
+    headers: { apikey: key, Authorization: "Bearer " + a.token, "Content-Type": "image/png" },
+    body: png,
+  });
+  assert.ok([400, 403].includes(direct.status));
+  assert.equal((await request("/rest/v1/product_image_uploads", a.token,
+    { path: untrusted, uploader: a.id })).status, 403);
+  assert.equal((await request("/rest/v1/products?id=eq." + id, a.token,
+    { image_path: untrusted, version: 2 }, "PATCH")).status, 400);
   const added = await write(b, { expectedVersion: 1, image });
   assert.equal(added.status, 200, JSON.stringify(added.body));
   assert.equal(added.body.created_by, a.id);
@@ -89,7 +100,15 @@ try {
     400,
   );
   assert.equal((await request(path, b.token)).body.version, 2);
+  const corrupt = Buffer.from(png);
+  corrupt[45] ^= 255;
+  const failed = await write(a, { expectedVersion: 2, title: "Rejected",
+    image: new File([corrupt], "broken.png", { type: "image/png" }) });
+  assert.equal(failed.status, 400);
+  assert.ok(failed.body.fields.image.length);
   const preserved = await request(path, a.token);
+  assert.equal(preserved.body.version, 2);
+  assert.equal(preserved.body.title, "Headphones");
   assert.deepEqual(
     Buffer.from(
       await (await fetch(url + preserved.body.imageUrl)).arrayBuffer(),

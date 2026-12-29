@@ -44,7 +44,7 @@ The workspace subscribes to private `team:<team UUID>` Presence even when the dr
 
 1. Register with a test address and a password of at least eight characters. Open the confirmation link from Mailpit in the same browser session. Create a team and copy its code.
 2. Register a second user in a private window and join with that code. Open confirmation links in the matching window.
-3. Choose **Create product**, enter a title and description and optionally add one JPEG, PNG or WebP up to 2 MiB. Save the draft. Use the refresh button in the other window to see it.
+3. Choose **Create product**, enter a title and description and optionally add one still JPEG, PNG or WebP up to 2 MiB, 4096 pixels per side and 4,194,304 pixels total. Save the draft. Use the refresh button in the other window to see it.
 4. Expand the same row in both windows. Edit in both before saving either one. The second save should preserve the local edits and offer **Reload latest**. Try adding, replacing and removing an image.
 
 The catalog uses server-side pages of 10, 20 or 50 rows, newest first. Product changes refresh on local saves, window focus or manual refresh. Search titles and descriptions, combine status, creator and local creation dates, or reverse the Created sort. Publish a saved draft to lock its content. Delete a draft or active product, then include Deleted in the status filter to see it. Scheduled cleanup is pending.
@@ -117,3 +117,5 @@ pnpm run test:products:e2e
 ```
 
 These tests use local fixture teams and remove their Storage objects, products and accounts on completion. The gateway suite exercises authorization, pagination, duplicate creates, image replacement and competing updates, filtered counts and versioned transitions. The presence suite uses the installed client SDK and checks private topic isolation and public access denial. The browser suite covers three isolated users, a lost create response, dirty edits, conflicts, mobile editing and the tablet roster. It also exercises publication, soft deletion, filters, multi-tab presence and reconnects.
+
+The API checks frame dimensions before decoding the complete still image with Photon WASM. It rejects animation, malformed images and MIME mismatches. Only the verified API can issue an upload ticket and write a fresh Storage path. The product transaction consumes the uploader's ticket. Retirement revokes it before checking references, so a concurrent attachment either commits first and protects the object or fails safely.
