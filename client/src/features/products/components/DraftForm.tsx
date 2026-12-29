@@ -1,4 +1,13 @@
-import { useContext, useEffect, useId, useRef, useState } from 'react';
+import {
+  useContext,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type Ref,
+} from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/Button';
@@ -15,12 +24,18 @@ import { DraftGuard } from '../hooks/useDraftGuard';
 import { ImagePicker } from './ImagePicker';
 import { DiscardDialog } from './DiscardDialog';
 
+export type DraftFormHandle = {
+  hasUnsavedChanges: () => boolean;
+  isSubmitting: () => boolean;
+};
+
 type Props = {
+  ref?: Ref<DraftFormHandle>;
   id: string;
   product?: Product;
   onSaved: (value: Product) => void;
   onCancel: () => void;
-  onDirty: (dirty: boolean) => void;
+  onDirty?: (dirty: boolean) => void;
   onPending: (pending: boolean) => void;
   onReload?: (value: Product) => void;
 };
@@ -34,6 +49,7 @@ function Counter({ value, max }: { value: string; max: number }) {
 }
 
 export function DraftForm({
+  ref,
   id,
   product,
   onSaved,
@@ -43,6 +59,8 @@ export function DraftForm({
   onReload,
 }: Props) {
   const [image, setImage] = useState<File | null>();
+  const selectedImage = useRef<File | null | undefined>(undefined);
+  const submitting = useRef(false);
   const createAttempt = useRef<CreateAttempt | undefined>(undefined);
   const [confirmReload, setConfirmReload] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -54,6 +72,7 @@ export function DraftForm({
   const descriptionId = useId();
   const {
     register,
+    getValues,
     handleSubmit,
     watch,
     setError,
@@ -67,16 +86,33 @@ export function DraftForm({
   });
   const dirty = isDirty || image !== undefined;
   const pending = isSubmitting || reloading;
-  useEffect(() => {
-    onDirty(dirty);
+  // A dismissal event may precede the render that propagates form state to
+  // the dialog. Read the current values instead of its last reported state.
+  useImperativeHandle(
+    ref,
+    () => ({
+      isSubmitting: () => submitting.current,
+      hasUnsavedChanges: () => {
+        const { title, description } = getValues();
+        return (
+          title !== (product?.title ?? '') ||
+          description !== (product?.description ?? '') ||
+          selectedImage.current !== undefined
+        );
+      },
+    }),
+    [getValues, product],
+  );
+  useLayoutEffect(() => {
+    onDirty?.(dirty);
   }, [dirty, onDirty]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onPending(pending);
   }, [pending, onPending]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     track(id, pending ? 'saving' : dirty ? 'dirty' : undefined);
   }, [track, id, dirty, pending]);
-  useEffect(() => () => track(id), [track, id]);
+  useLayoutEffect(() => () => track(id), [track, id]);
 
   async function submit(input: Draft) {
     try {
@@ -109,6 +145,16 @@ export function DraftForm({
       }
     }
   }
+  async function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
+      await handleSubmit(submit)(event);
+    } finally {
+      submitting.current = false;
+    }
+  }
   async function reload() {
     setConfirmReload(false);
     setReloading(true);
@@ -122,7 +168,7 @@ export function DraftForm({
   }
   const conflict = save.error instanceof ApiError && save.error.status === 409;
   return (
-    <form onSubmit={handleSubmit(submit)} noValidate>
+    <form onSubmit={handleFormSubmit} noValidate>
       <fieldset disabled={pending} className="min-w-0">
         <div
           className={
@@ -135,6 +181,7 @@ export function DraftForm({
             product={product}
             file={image}
             change={file => {
+              selectedImage.current = file;
               setImage(file);
               save.reset();
             }}

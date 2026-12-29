@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Dialog } from 'radix-ui';
 import type { Product } from '../schemas/product';
-import { DraftForm } from './DraftForm';
+import { DraftForm, type DraftFormHandle } from './DraftForm';
 import { DiscardDialog } from './DiscardDialog';
 import closeIcon from '../icons/X.svg';
 
@@ -13,12 +13,12 @@ export function CreateDialog({
   onSaved: (product: Product) => void;
 }) {
   const [id] = useState(() => crypto.randomUUID());
-  const [dirty, setDirty] = useState(false);
+  const form = useRef<DraftFormHandle>(null);
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
   function cancel() {
-    if (pending) return;
-    if (dirty) setConfirm(true);
+    if (pending || form.current?.isSubmitting()) return;
+    if (form.current?.hasUnsavedChanges()) setConfirm(true);
     else onClose();
   }
   return (
@@ -43,10 +43,10 @@ export function CreateDialog({
             </Dialog.Close>
           </div>
           <DraftForm
+            ref={form}
             id={id}
             onCancel={cancel}
             onSaved={onSaved}
-            onDirty={setDirty}
             onPending={setPending}
           />
           {confirm && (
