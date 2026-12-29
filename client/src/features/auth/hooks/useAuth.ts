@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 export const AuthContext = createContext<{
   session: Session | null;
   recovery: boolean;
+  returnTo: string;
+  setPendingDrafts: (pending: boolean) => void;
   finishRecovery: () => void;
   signOut: () => Promise<void>;
 } | null>(null);

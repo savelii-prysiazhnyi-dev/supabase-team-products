@@ -1,4 +1,9 @@
-import { getAuth, callbackUrl, recoveryUrl } from '@/lib/supabase';
+import {
+  getAuth,
+  callbackUrl,
+  recoveryUrl,
+  verificationUrl,
+} from '@/lib/supabase';
 import type { Credentials } from '../schemas/auth';
 
 export const authApi = {
@@ -12,7 +17,7 @@ export const authApi = {
     const { error } = await getAuth().signUp({
       email,
       password,
-      options: { emailRedirectTo: callbackUrl() },
+      options: { emailRedirectTo: verificationUrl() },
     });
     if (error) throw error;
   },
@@ -20,7 +25,7 @@ export const authApi = {
     const { error } = await getAuth().resend({
       type: 'signup',
       email,
-      options: { emailRedirectTo: callbackUrl() },
+      options: { emailRedirectTo: verificationUrl() },
     });
     if (error) throw error;
   },

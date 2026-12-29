@@ -15,6 +15,10 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
+      <Route
+        path="/auth/verify"
+        element={<AuthCallbackPage flow="verification" />}
+      />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<GuestGuard />}>
         <Route path="/sign-in" element={<SignInPage />} />

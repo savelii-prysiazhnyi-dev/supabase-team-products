@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
 import { useBeforeUnload, useBlocker } from 'react-router';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { DiscardDialog } from '../components/DiscardDialog';
 
 type State = 'dirty' | 'saving';
@@ -22,6 +23,11 @@ export function useDraftGuard(signOut: () => Promise<void>) {
   );
   const dirty = Object.keys(drafts).length > 0;
   const saving = Object.values(drafts).includes('saving');
+  const { setPendingDrafts } = useAuth();
+  useEffect(() => {
+    setPendingDrafts(dirty);
+    return () => setPendingDrafts(false);
+  }, [dirty, setPendingDrafts]);
   const blocker = useBlocker(dirty);
   useBeforeUnload(
     useCallback(

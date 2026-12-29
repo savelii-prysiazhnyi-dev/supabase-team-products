@@ -6,10 +6,11 @@ import { authApi } from '../api/authApi';
 import { passwordSchema } from '../schemas/auth';
 import { useAuthForm } from '../hooks/useAuthForm';
 import { useAuth } from '../hooks/useAuth';
-import { AuthCallbackPage } from './AuthCallbackPage';
+import { AuthCallbackPage, useCallbackError } from './AuthCallbackPage';
 
 export function ResetPasswordPage() {
-  const { session, recovery, finishRecovery } = useAuth();
+  const { session, recovery, finishRecovery, returnTo } = useAuth();
+  const failure = useCallbackError();
   const { register, onSubmit, errors, isSubmitting } = useAuthForm(
     passwordSchema,
     async ({ password }) => {
@@ -17,8 +18,11 @@ export function ResetPasswordPage() {
       finishRecovery();
     },
   );
-  if (!session) return <AuthCallbackPage expired />;
-  if (!recovery) return <Navigate to="/" replace />;
+  if (!session || failure.failed)
+    return (
+      <AuthCallbackPage flow="recovery" expired={!session && !failure.failed} />
+    );
+  if (!recovery) return <Navigate to={returnTo} replace />;
   return (
     <AuthLayout
       title="Set a new password"

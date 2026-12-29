@@ -9,5 +9,10 @@ export function AuthGuard() {
 }
 
 export function GuestGuard() {
-  return useAuth().session ? <Navigate to="/" replace /> : <Outlet />;
+  const { session, returnTo, recovery } = useAuth();
+  return session ? (
+    <Navigate to={recovery ? '/reset-password' : returnTo} replace />
+  ) : (
+    <Outlet />
+  );
 }

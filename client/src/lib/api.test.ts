@@ -4,6 +4,12 @@ import { z } from 'zod';
 import { request } from './api';
 
 const send = vi.hoisted(() => vi.fn());
+const auth = vi.hoisted(() => ({
+  getSession: vi.fn(),
+  refreshSession: vi.fn(),
+  signOut: vi.fn(),
+}));
+vi.mock('./supabase', () => ({ supabase: { auth } }));
 vi.mock('axios', async importOriginal => {
   const axios = await importOriginal<typeof import('axios')>();
   return {
@@ -11,7 +17,7 @@ vi.mock('axios', async importOriginal => {
     default: { ...axios.default, create: () => ({ request: send }) },
   };
 });
-afterEach(() => send.mockReset());
+afterEach(() => vi.resetAllMocks());
 const schema = z.object({ team: z.null() });
 const session = { access_token: 'test-token' };
 
@@ -71,4 +77,44 @@ it('sends multipart patches and keeps field validation messages', async () => {
   expect(send).toHaveBeenCalledWith(
     expect.objectContaining({ method: 'PATCH', data: body }),
   );
+});
+
+it('refreshes a rejected token once for the same user', async () => {
+  const user = { id: 'one' } as NonNullable<
+    Parameters<typeof request>[0]['user']
+  >;
+  const expired = { ...session, user };
+  const fresh = { access_token: 'fresh-token', user };
+  const denied = { isAxiosError: true, response: { status: 401 } };
+  auth.getSession.mockResolvedValue({ data: { session: expired } });
+  auth.refreshSession.mockResolvedValue({
+    data: { session: fresh },
+    error: null,
+  });
+  send
+    .mockRejectedValueOnce(denied)
+    .mockResolvedValueOnce({ data: { team: null } });
+  await expect(request(expired, '/team', schema)).resolves.toEqual({
+    team: null,
+  });
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.lastCall?.[0].headers.Authorization).toBe(
+    'Bearer fresh-token',
+  );
+  expect(auth.signOut).not.toHaveBeenCalled();
+});
+it('does not refresh or sign out a replacement account for an old request', async () => {
+  const user = { id: 'one' } as NonNullable<
+    Parameters<typeof request>[0]['user']
+  >;
+  auth.getSession.mockResolvedValue({
+    data: { session: { access_token: 'new', user: { id: 'two' } } },
+  });
+  send.mockRejectedValueOnce({ isAxiosError: true, response: { status: 401 } });
+  await expect(
+    request({ ...session, user }, '/team', schema),
+  ).rejects.toMatchObject({ status: 401 });
+  expect(auth.refreshSession).not.toHaveBeenCalled();
+  expect(auth.signOut).not.toHaveBeenCalled();
+  expect(send).toHaveBeenCalledTimes(1);
 });

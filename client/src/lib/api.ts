@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { Session } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { supabase } from './supabase';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_SUPABASE_URL + '/functions/v1/api',
@@ -27,7 +28,7 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(
-  session: Pick<Session, 'access_token'>,
+  session: Pick<Session, 'access_token'> & Partial<Pick<Session, 'user'>>,
   path: string,
   schema: z.ZodType<T>,
   options: {
@@ -36,6 +37,7 @@ export async function request<T>(
     method?: 'GET' | 'POST' | 'PATCH';
     params?: Record<string, number | string | undefined>;
   } = {},
+  retryAuth = true,
 ): Promise<T> {
   try {
     const response = await api.request<unknown>({
@@ -52,6 +54,40 @@ export async function request<T>(
     return parsed.data;
   } catch (error) {
     if (axios.isCancel(error) || !axios.isAxiosError(error)) throw error;
+    if (
+      error.response?.status === 401 &&
+      supabase &&
+      session.user &&
+      !options.signal?.aborted
+    ) {
+      const userId = session.user.id;
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user.id === userId) {
+        if (retryAuth) {
+          if (data.session.access_token !== session.access_token)
+            return request(data.session, path, schema, options, false);
+          const { data: refreshed, error: refreshError } =
+            await supabase.auth.refreshSession();
+          if (refreshed.session?.user.id === userId && !options.signal?.aborted)
+            return request(refreshed.session, path, schema, options, false);
+          if (
+            refreshError?.status &&
+            refreshError.status >= 400 &&
+            refreshError.status < 500 &&
+            refreshError.status !== 429
+          ) {
+            const { data: current } = await supabase.auth.getSession();
+            if (
+              current.session?.user.id === userId &&
+              current.session.access_token === session.access_token
+            )
+              await supabase.auth.signOut({ scope: 'local' });
+          }
+        } else if (data.session.access_token === session.access_token) {
+          await supabase.auth.signOut({ scope: 'local' });
+        }
+      }
+    }
     const parsed = errorBody.safeParse(error.response?.data);
     throw new ApiError(
       parsed.data?.message ?? 'Request failed. Please try again.',

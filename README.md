@@ -97,7 +97,7 @@ On a disposable local project only, run `pnpm exec supabase db reset` followed b
 
 ## Google sign-in
 
-Create a Google web OAuth client with the authorized redirect URI `http://127.0.0.1:54321/auth/v1/callback`. Set the server-side environment variables `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, enable the Google provider in the local Supabase configuration, then restart the stack. The app callback is `http://localhost:5173/auth/callback`. Keep the provider secret out of the frontend.
+Create a Google web OAuth client with the authorized redirect URI `http://127.0.0.1:54321/auth/v1/callback`. Set the server-side environment variables `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, enable the Google provider in the local Supabase configuration, then restart the stack. The Google app callback is `http://localhost:5173/auth/callback`. Email confirmation uses `/auth/verify` and password recovery uses `/reset-password`. Allow all three exact app URLs in hosted Auth settings. Keep the provider secret out of the frontend.
 
 ## Phase 2 integration checks
 
