@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { membershipKey } from './useMembership';
 import { supabase } from '@/lib/supabase';
-import type { Team } from '../schemas/team';
+import type { Team } from '../types/team';
 
 type Snapshot = { teamId: string; userId: string; ids: Set<string> };
 

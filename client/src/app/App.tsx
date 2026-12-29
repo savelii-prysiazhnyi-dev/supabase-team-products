@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { supabase } from '@/lib/supabase';
+import { ConfigurationErrorPage } from '@/pages/ConfigurationErrorPage';
 import { AuthProvider } from './providers/AuthProvider';
 import { AppRoutes } from './router';
 
@@ -18,24 +19,6 @@ const router =
   ]);
 
 export function App() {
-  if (!router)
-    return (
-      <main className="loading">
-        {import.meta.env.DEV ? (
-          <>
-            <h1>Missing Supabase configuration</h1>
-            <p>
-              Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY and
-              restart Vite.
-            </p>
-          </>
-        ) : (
-          <>
-            <h1>TeamProducts is unavailable</h1>
-            <p>Please try again later.</p>
-          </>
-        )}
-      </main>
-    );
+  if (!router) return <ConfigurationErrorPage />;
   return <RouterProvider router={router} />;
 }

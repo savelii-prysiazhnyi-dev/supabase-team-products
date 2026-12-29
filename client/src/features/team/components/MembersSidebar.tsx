@@ -1,7 +1,7 @@
 import crown from './Crown.svg';
-import type { Team } from '../schemas/team';
+import type { Team } from '../types/team';
 import { useSession } from '@/features/auth/hooks/useAuth';
-import { Avatar } from './Avatar';
+import { Avatar } from '@/components/ui/Avatar';
 
 const byName = new Intl.Collator(undefined, { sensitivity: 'accent' });
 

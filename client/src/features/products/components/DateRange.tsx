@@ -3,7 +3,7 @@ import { Popover } from 'radix-ui';
 import { Button } from '@/components/ui/Button';
 import left from '../icons/ChevronLeft.svg';
 import right from '../icons/ChevronRight1.svg';
-import type { CatalogParams, ChangeCatalog } from '../schemas/catalog';
+import type { CatalogParams, ChangeCatalog } from '../types/catalog';
 
 function localDate(date: Date) {
   return [

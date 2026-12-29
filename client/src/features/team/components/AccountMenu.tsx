@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useSession } from '@/features/auth/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
-import { Avatar } from './Avatar';
+import { Avatar } from '@/components/ui/Avatar';
 
 export function AccountMenu({
   name,

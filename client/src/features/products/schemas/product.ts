@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { Database } from '../../../../../supabase/functions/_shared/database.types';
+import type { Tables } from '@/types/database';
 
-type Row = Database['public']['Tables']['products']['Row'];
+type Row = Tables<'products'>;
 const text = (max: number) =>
   z
     .string()
@@ -38,10 +38,3 @@ export const pageSchema = z.object({
   items: z.array(productSchema),
   total: z.int().nonnegative(),
 });
-export type CreateAttempt = { image?: File | null; imageId: string | null };
-export type SaveDraft = Draft & {
-  id: string;
-  expectedVersion?: number;
-  image?: File | null;
-  createAttempt?: { current?: CreateAttempt };
-};

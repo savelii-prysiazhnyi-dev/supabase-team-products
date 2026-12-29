@@ -1,20 +1,12 @@
-import { apiParams, type CatalogParams } from '../schemas/catalog';
+import { apiParams } from '../schemas/catalog';
+import type { CatalogParams } from '../types/catalog';
+import type { SaveDraft, Transition } from '../types/product';
 import type { Session } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { supabase } from '@/lib/supabase';
 import { ApiError, request } from '@/lib/api';
-import {
-  pageSchema,
-  productSchema,
-  type SaveDraft,
-  type Product,
-} from '../schemas/product';
+import { pageSchema, productSchema, type Product } from '../schemas/product';
 
-export type Transition = {
-  id: string;
-  action: 'publish' | 'delete';
-  expectedVersion: number;
-};
 export const productApi = {
   list: (session: Session, filters: CatalogParams, signal: AbortSignal) =>
     request(session, '/products', pageSchema, {

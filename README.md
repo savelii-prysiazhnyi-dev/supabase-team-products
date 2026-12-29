@@ -53,6 +53,8 @@ The catalog uses server-side pages of 10, 20 or 50 rows, newest first. Product c
 
 The React Router guards in `client/src/app/` handle session restoration, password recovery and team membership. Each signed-in user gets a separate TanStack Query cache. Auth pages use Supabase Auth directly. Team and product operations use the Axios client in `client/src/lib/api.ts` and validate responses with Zod. Forms use React Hook Form with the feature schemas.
 
+Feature pages, components, hooks, API calls, schemas and standalone domain types live in `client/src/features/`. Shared layouts and UI primitives live in `components/`, app-wide screens in `pages/`, and general hooks in `hooks/`. The catalog uses `useCatalogFilters` for URL filters and pagination and `ProductTable` for expandable rows. Frontend database types come from `src/types/database.ts`, which re-exports the generated Supabase types. Schema-derived types stay beside their Zod schemas.
+
 ## API errors and validation
 
 Team join permits five failed attempts per verified user in a 60-second window. Subsequent attempts receive HTTP 429 and a `Retry-After` header until the window expires. Team and product requests are limited to 64 KiB.

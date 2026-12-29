@@ -1,15 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useOutletContext } from 'react-router';
 import { Dialog, Popover } from 'radix-ui';
 import { Button } from '@/components/ui/Button';
-import { Avatar } from '@/features/team/components/Avatar';
-import type { Team } from '@/features/team/schemas/team';
-import {
-  defaultStatus,
-  statuses,
-  type CatalogParams,
-  type ChangeCatalog,
-} from '../schemas/catalog';
+import { useDebounce } from '@/hooks/useDebounce';
+import { Avatar } from '@/components/ui/Avatar';
+import type { Team } from '@/features/team/types/team';
+import { defaultStatus, statuses } from '../schemas/catalog';
+import type { CatalogParams, ChangeCatalog } from '../types/catalog';
 import { DateRange } from './DateRange';
 import calendar from '../icons/Calendar.svg';
 import down from '../icons/ChevronDown1.svg';
@@ -170,15 +167,13 @@ export function CatalogFilters(props: Props) {
     filters.creator,
     filters.from || filters.to,
   ].filter(Boolean).length;
-  useEffect(() => {
+  const commitSearch = useCallback(() => {
     if (input === undefined) return;
-    const timer = setTimeout(() => {
-      const q = input.trim() || undefined;
-      setInput(undefined);
-      if (q !== filters.q) change({ q });
-    }, 350);
-    return () => clearTimeout(timer);
+    const q = input.trim() || undefined;
+    setInput(undefined);
+    if (q !== filters.q) change({ q });
   }, [input, filters.q, change]);
+  useDebounce(commitSearch, input === undefined ? null : 350);
   return (
     <>
       <div className="order-3 flex w-full items-center gap-3 md:order-none md:ml-auto md:w-auto">

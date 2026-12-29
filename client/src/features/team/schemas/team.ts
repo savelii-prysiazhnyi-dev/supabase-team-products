@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Database } from '../../../../../supabase/functions/_shared/database.types';
+import type { Team } from '../types/team';
 
 const name = z
   .string()
@@ -16,14 +16,6 @@ export const joinTeamSchema = z.object({
 });
 export type CreateTeam = z.infer<typeof createTeamSchema>;
 export type JoinTeam = z.infer<typeof joinTeamSchema>;
-
-type Tables = Database['public']['Tables'];
-export type Team = Pick<
-  Tables['teams']['Row'],
-  'id' | 'name' | 'created_by' | 'invite_code'
-> & {
-  members: Pick<Tables['profiles']['Row'], 'id' | 'display_name'>[];
-};
 
 const teamSchema = z.object({
   id: z.uuid(),

@@ -2,7 +2,8 @@ import { expect, it, vi } from 'vitest';
 import type { Session } from '@supabase/supabase-js';
 import { ApiError, request } from '@/lib/api';
 import { productApi } from './productApi';
-import { draftSchema, type CreateAttempt } from '../schemas/product';
+import { draftSchema } from '../schemas/product';
+import type { CreateAttempt } from '../types/product';
 
 vi.mock('@/lib/api', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),

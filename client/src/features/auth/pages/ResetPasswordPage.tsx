@@ -6,7 +6,8 @@ import { authApi } from '../api/authApi';
 import { passwordSchema } from '../schemas/auth';
 import { useAuthForm } from '../hooks/useAuthForm';
 import { useAuth } from '../hooks/useAuth';
-import { AuthCallbackPage, useCallbackError } from './AuthCallbackPage';
+import { useCallbackError } from '../hooks/useCallbackError';
+import { AuthCallbackPage } from './AuthCallbackPage';
 
 export function ResetPasswordPage() {
   const { session, recovery, finishRecovery, returnTo } = useAuth();

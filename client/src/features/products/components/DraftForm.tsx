@@ -13,12 +13,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { ApiError } from '@/lib/api';
-import {
-  draftSchema,
-  type Draft,
-  type Product,
-  type CreateAttempt,
-} from '../schemas/product';
+import { draftSchema, type Draft, type Product } from '../schemas/product';
+import type { CreateAttempt } from '../types/product';
 import { useLatestProduct, useSaveDraft } from '../hooks/useProducts';
 import { DraftGuard } from '../hooks/useDraftGuard';
 import { ImagePicker } from './ImagePicker';

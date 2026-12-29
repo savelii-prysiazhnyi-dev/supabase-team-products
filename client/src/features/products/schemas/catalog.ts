@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import type { CatalogParams } from '../types/catalog';
 
 export const statuses = ['draft', 'active', 'deleted'] as const;
 export const defaultStatus = 'draft,active';
-export function catalogParams(params: URLSearchParams) {
+export function catalogParams(params: URLSearchParams): CatalogParams {
   const page = Number(params.get('page'));
   const size = Number(params.get('pageSize'));
   const selected = statuses.filter(value =>
@@ -22,8 +23,6 @@ export function catalogParams(params: URLSearchParams) {
     to: from && to && to < from ? undefined : to,
   };
 }
-export type CatalogParams = ReturnType<typeof catalogParams>;
-export type ChangeCatalog = (changes: Partial<CatalogParams>) => void;
 
 export function apiParams({ from, to, ...rest }: CatalogParams) {
   const end = to ? new Date(to + 'T00:00:00') : undefined;

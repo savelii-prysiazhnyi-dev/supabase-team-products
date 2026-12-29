@@ -1,12 +1,13 @@
 import { ApiError } from '@/lib/api';
-import type { CatalogParams } from '../schemas/catalog';
+import type { CatalogParams } from '../types/catalog';
 import { useEffect, useRef } from 'react';
 import { useOutletContext } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/features/auth/hooks/useAuth';
-import type { Team } from '@/features/team/schemas/team';
-import { productApi, type Transition } from '../api/productApi';
-import type { Product, SaveDraft } from '../schemas/product';
+import type { Team } from '@/features/team/types/team';
+import { productApi } from '../api/productApi';
+import type { Product } from '../schemas/product';
+import type { SaveDraft, Transition } from '../types/product';
 
 function useScope() {
   const session = useSession();

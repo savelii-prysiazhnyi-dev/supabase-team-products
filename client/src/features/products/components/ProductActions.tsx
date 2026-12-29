@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { useTransitionProduct } from '../hooks/useProducts';
 import type { Product } from '../schemas/product';
-import type { Transition } from '../api/productApi';
+import type { Transition } from '../types/product';
 import publish from '../icons/ArrowUpFromLine.svg';
 import trash from '../icons/Trash2.svg';
 
