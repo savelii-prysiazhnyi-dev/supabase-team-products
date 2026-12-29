@@ -21,11 +21,20 @@ export function App() {
   if (!router)
     return (
       <main className="loading">
-        <h1>Missing Supabase configuration</h1>
-        <p>
-          Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY and restart
-          Vite.
-        </p>
+        {import.meta.env.DEV ? (
+          <>
+            <h1>Missing Supabase configuration</h1>
+            <p>
+              Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY and
+              restart Vite.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1>TeamProducts is unavailable</h1>
+            <p>Please try again later.</p>
+          </>
+        )}
       </main>
     );
   return <RouterProvider router={router} />;
