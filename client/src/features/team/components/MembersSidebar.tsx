@@ -3,6 +3,8 @@ import type { Team } from '../schemas/team';
 import { useSession } from '@/features/auth/hooks/useAuth';
 import { Avatar } from './Avatar';
 
+const byName = new Intl.Collator(undefined, { sensitivity: 'accent' });
+
 function MemberItem({
   member,
   current,
@@ -50,6 +52,10 @@ export function MembersSidebar({
   online?: Set<string>;
 }) {
   const { user } = useSession();
+  function group(id: string) {
+    if (id === team.created_by) return 0;
+    return online?.has(id) ? 1 : 2;
+  }
   return (
     <aside className="absolute inset-y-0 right-0 z-10 flex w-[85%] flex-col gap-5 border-l border-line bg-white p-6 shadow-lg md:w-[280px] lg:static lg:shrink-0 lg:shadow-none">
       <div className="flex items-center justify-between">
@@ -62,8 +68,8 @@ export function MembersSidebar({
         {[...team.members]
           .sort(
             (a, b) =>
-              Number(online?.has(b.id) ?? false) -
-              Number(online?.has(a.id) ?? false),
+              group(a.id) - group(b.id) ||
+              byName.compare(a.display_name, b.display_name),
           )
           .map(member => (
             <MemberItem
