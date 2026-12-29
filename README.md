@@ -122,6 +122,8 @@ Request a fresh upload path with `POST /products/:id/uploads` and JSON `{"extens
 
 ## Scheduled cleanup
 
+The `cleanup-products` Edge Function uses Hono. Its entry point serves the app, scheduled dispatch authentication runs in `middleware.ts`, and `service.ts` performs the bounded cleanup. It shares the API error handler factory and Pino logger.
+
 The migration installs a paused daily job named `cleanup-products` at 03:00 UTC. The worker permanently deletes products strictly older than 14 days from deletion and unreferenced objects older than 24 hours. Each invocation processes up to 25 products and 25 objects, with five concurrent operations and a four-second deadline per item. A persistent cursor advances past failed items and wraps for retries. Large backlogs can take multiple invocations.
 
 Generate a random 32-byte hex signing key and configure it as the Edge runtime secret `CLEANUP_TOKEN` and Vault secret `cleanup_token`. Configure Vault `cleanup_url` with the full worker URL (locally `http://kong:8000/functions/v1/cleanup-products`). Set the runtime key in the shell before serving locally. The API continues to work if the cleanup key is absent, and the worker returns 503. In production provide the key using the hosted secrets manager. Keep both copies private.

@@ -1,2 +1,3 @@
-import { handle } from "./handler.ts";
-Deno.serve((request) => handle(request, Deno.env.get("CLEANUP_TOKEN")));
+import { app } from "./app.ts";
+
+Deno.serve(app.fetch);

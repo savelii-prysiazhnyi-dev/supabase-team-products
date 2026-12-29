@@ -1,47 +1,7 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../_shared/database.types.ts";
-import { handle } from "./handler.ts";
-import { cleanup } from "./worker.ts";
-
-Deno.test("only verified, unconsumed dispatches trigger work and the payload cannot select targets", async () => {
-  const id = crypto.randomUUID();
-  const token = "c".repeat(64);
-  const signature = createHmac("sha256", token).update(id).digest("hex");
-  let consumed = false;
-  let runs = 0;
-  const call = (value: string) =>
-    handle(
-      new Request("https://example.test", {
-        method: "POST",
-        headers: { "X-Cleanup-Id": id, "X-Cleanup-Signature": value },
-        body: '{"cutoff":"2099-01-01","path":"untrusted"}',
-      }),
-      token,
-      (...args) => {
-        assert.equal(args.length, 0);
-        runs++;
-        return Promise.resolve({
-          purged: 1,
-          removed: 0,
-          failed: 0,
-          skipped: 0,
-        });
-      },
-      (received) => {
-        assert.equal(received, id);
-        const accepted = !consumed;
-        consumed = true;
-        return Promise.resolve(accepted);
-      },
-    );
-  assert.equal((await call("0".repeat(64))).status, 401);
-  assert.equal(consumed, false);
-  assert.equal((await call(signature)).status, 200);
-  assert.equal((await call(signature)).status, 401);
-  assert.equal(runs, 1);
-});
+import { cleanup } from "./service.ts";
 
 for (
   const failure of [

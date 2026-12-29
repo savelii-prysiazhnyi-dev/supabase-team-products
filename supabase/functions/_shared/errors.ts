@@ -5,7 +5,7 @@ import type { ErrorHandler } from "hono";
 // Only application-defined messages and field errors may reach the client.
 export class ApiError extends Error {
   constructor(
-    readonly status: 400 | 401 | 403 | 404 | 409 | 429 | 500,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 429 | 500 | 503,
     readonly code: string,
     message: string,
     readonly fields?: Partial<Record<string, string[]>>,
@@ -63,8 +63,14 @@ function publicError(error: Error): ApiError {
   return new ApiError(500, "INTERNAL_ERROR", "Internal server error");
 }
 
-export const errorHandler: ErrorHandler = (error, c) => {
-  const { status, code, message, fields } = publicError(error);
-  if (status === 500) logger.requestFailed(error);
-  return c.json({ code, message, fields }, status);
-};
+export function createErrorHandler(
+  resolve: (error: Error) => ApiError = publicError,
+): ErrorHandler {
+  return (error, c) => {
+    const { status, code, message, fields } = resolve(error);
+    if (status >= 500) logger.requestFailed(error);
+    return c.json({ code, message, fields }, status);
+  };
+}
+
+export const errorHandler = createErrorHandler();
