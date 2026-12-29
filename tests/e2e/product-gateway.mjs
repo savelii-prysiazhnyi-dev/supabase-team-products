@@ -9,7 +9,17 @@ const draft = { id, title: " Headphones ", description: "Wireless" };
 const image = new File([png], "sample.png", { type: "image/png" });
 async function write(user, fields, create = false) {
   const body = new FormData();
-  for (const [k, v] of Object.entries(fields)) body.append(k, v);
+  for (const [k, v] of Object.entries(fields)) {
+    if (k === "image" && v instanceof File) {
+      const ticket = await request(base + "/" + (create ? fields.id : id) + "/uploads", user.token, {extension:"png"});
+      assert.equal(ticket.status,200);
+      const upload = await fetch(url + "/storage/v1/object/product-images/" + ticket.body.path, {
+        method:"POST",headers:{apikey:key,Authorization:"Bearer "+user.token,"Content-Type":v.type},body:v,
+      });
+      assert.ok(upload.ok);
+      body.set("imagePath",ticket.body.path);
+    } else body.append(k,v);
+  }
   const res = await fetch(url + base + (create ? "" : "/" + id), {
     method: create ? "POST" : "PATCH",
     headers: { apikey: key, Authorization: "Bearer " + user.token },
@@ -71,6 +81,20 @@ try {
     { path: untrusted, uploader: a.id })).status, 403);
   assert.equal((await request("/rest/v1/products?id=eq." + id, a.token,
     { image_path: untrusted, version: 2 }, "PATCH")).status, 400);
+  const ticket = await request(base + "/" + id + "/uploads", a.token, {extension:"png"});
+  assert.equal(ticket.status,200);
+  for (const user of [b,c,d]) {
+    const forbidden = await fetch(url + "/storage/v1/object/product-images/" + ticket.body.path, {
+      method:"POST",headers:{apikey:key,Authorization:"Bearer "+user.token,"Content-Type":"image/png"},body:png,
+    });
+    assert.ok(!forbidden.ok);
+  }
+  for (const [type,bytes] of [["text/html",Buffer.from("<html>")],["image/png",Buffer.alloc(2*1024*1024+1)]]) {
+    const forbidden = await fetch(url + "/storage/v1/object/product-images/" + ticket.body.path, {
+      method:"POST",headers:{apikey:key,Authorization:"Bearer "+a.token,"Content-Type":type},body:bytes,
+    });
+    assert.ok(!forbidden.ok);
+  }
   const added = await write(b, { expectedVersion: 1, image });
   assert.equal(added.status, 200, JSON.stringify(added.body));
   assert.equal(added.body.created_by, a.id);
@@ -92,20 +116,8 @@ try {
     (await write(b, { expectedVersion: 2, removeImage: true, image })).status,
     400,
   );
-  assert.equal(
-    (await write(b, {
-      expectedVersion: 2,
-      image: new File(["fake"], "bad.png", { type: "image/png" }),
-    })).status,
-    400,
-  );
-  assert.equal((await request(path, b.token)).body.version, 2);
-  const corrupt = Buffer.from(png);
-  corrupt[45] ^= 255;
-  const failed = await write(a, { expectedVersion: 2, title: "Rejected",
-    image: new File([corrupt], "broken.png", { type: "image/png" }) });
-  assert.equal(failed.status, 400);
-  assert.ok(failed.body.fields.image.length);
+  const failed = await write(a,{expectedVersion:2,title:"Rejected",imagePath:untrusted});
+  assert.equal(failed.status,400);
   const preserved = await request(path, a.token);
   assert.equal(preserved.body.version, 2);
   assert.equal(preserved.body.title, "Headphones");
@@ -127,7 +139,7 @@ try {
     admin,
     { prefix: a.team.id + "/" + id + "/" },
   );
-  assert.equal(objects.body.length, 1);
+  assert.ok(objects.body.some(file => file.name === (latest.imageUrl.split("?")[0].split("/").at(-1))));
   assert.equal(
     (await write(a, { expectedVersion: 3, removeImage: true })).body.hasImage,
     false,

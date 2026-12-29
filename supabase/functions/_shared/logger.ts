@@ -24,6 +24,25 @@ export const logger = {
       JSON.stringify({ level: "warn", event: "image_signing_failed", failed }),
     );
   },
+  cleanupFinished(
+    { purged, removed, skipped, failed }: {
+      purged: number;
+      removed: number;
+      skipped: number;
+      failed: number;
+    },
+  ) {
+    console.log(
+      JSON.stringify({
+        level: failed ? "warn" : "info",
+        event: "cleanup_finished",
+        purged,
+        removed,
+        skipped,
+        failed,
+      }),
+    );
+  },
   cleanupDeferred() {
     console.warn(
       JSON.stringify({ level: "warn", event: "image_cleanup_deferred" }),

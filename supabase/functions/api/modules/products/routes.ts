@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { authorizeUpload } from "./images.ts";
 import { ApiError } from "../../../_shared/errors.ts";
 import { type AuthEnv, requireVerifiedUser } from "../../../_shared/auth.ts";
 import {
@@ -13,6 +14,7 @@ import {
   listSchema,
   productId,
   transitionSchema,
+  uploadSchema,
 } from "./schemas.ts";
 import {
   createProduct,
@@ -28,12 +30,10 @@ productRoutes.use("*", requireVerifiedUser);
 productRoutes.use(
   "*",
   bodyLimit({
-    // Bound the body before buffering FormData. Allow room for text and boundaries.
-    maxSize: 2 * 1024 * 1024 + 64 * 1024,
+    // Product writes carry metadata only.
+    maxSize: 64 * 1024,
     onError: () => {
-      throw new ApiError(400, "INVALID_INPUT", "Upload too large.", {
-        image: ["Choose an image up to 2 MiB."],
-      });
+      throw new ApiError(400, "INVALID_INPUT", "Request too large.");
     },
   }),
 );
@@ -61,6 +61,15 @@ productRoutes.patch("/:id", async (c) => {
   const id = validate(productId, c.req.param("id"));
   const input = await validateMultipart(c.req, editSchema);
   return c.json(await editProduct(scope, id, input));
+});
+
+productRoutes.post("/:id/uploads", async (c) => {
+  const scope = await productScope(c.var);
+  const id = validate(productId, c.req.param("id"));
+  const { extension } = await validateJson(c.req, uploadSchema);
+  return c.json({
+    path: await authorizeUpload(scope.userId, scope.teamId, id, extension),
+  });
 });
 
 productRoutes.post("/:id/publish", async (c) => {

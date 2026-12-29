@@ -1,6 +1,8 @@
 import { apiParams, type CatalogParams } from '../schemas/catalog';
 import type { Session } from '@supabase/supabase-js';
-import { request } from '@/lib/api';
+import { z } from 'zod';
+import { supabase } from '@/lib/supabase';
+import { ApiError, request } from '@/lib/api';
 import { pageSchema, productSchema, type SaveDraft } from '../schemas/product';
 
 export type Transition = {
@@ -23,11 +25,39 @@ export const productApi = {
     ),
   get: (session: Session, id: string, signal?: AbortSignal) =>
     request(session, '/products/' + id, productSchema, { signal }),
-  save(session: Session, input: SaveDraft, signal?: AbortSignal) {
+  async save(session: Session, input: SaveDraft, signal?: AbortSignal) {
     const body = new FormData();
     body.set('title', input.title);
     body.set('description', input.description);
-    if (input.image) body.set('image', input.image);
+    if (input.image) {
+      const file = input.image;
+      const extension = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+      }[file.type];
+      if (!extension || !file.size || file.size > 2 * 1024 * 1024 || !supabase)
+        throw new ApiError('Invalid image.', 'INVALID_INPUT', 400, {
+          image: ['Choose one JPEG, PNG or WebP up to 2 MiB.'],
+        });
+      const { path } = await request(
+        session,
+        '/products/' + input.id + '/uploads',
+        z.object({ path: z.string() }),
+        { body: { extension }, signal },
+      );
+      const { error } = await supabase.storage
+        .from('product-images')
+        .upload(path, file, { upsert: false, contentType: file.type });
+      if (error)
+        throw new ApiError(
+          'Image upload failed. Please try again.',
+          'UPLOAD_FAILED',
+          undefined,
+          { image: ['Image upload failed. Please try again.'] },
+        );
+      body.set('imagePath', path);
+    }
     if (input.expectedVersion !== undefined) {
       body.set('expectedVersion', String(input.expectedVersion));
       if (input.image === null) body.set('removeImage', 'true');

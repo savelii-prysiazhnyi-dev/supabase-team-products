@@ -3,7 +3,7 @@ import type { AuthEnv } from "../../../_shared/auth.ts";
 import type { Database } from "../../../_shared/database.types.ts";
 import { ApiError } from "../../../_shared/errors.ts";
 import type { CreateInput, EditInput, ListInput } from "./schemas.ts";
-import { removeUnused, signImages, uploadImage } from "./images.ts";
+import { removeUnused, signImages } from "./images.ts";
 
 type Caller = AuthEnv["Variables"];
 type Scope = Caller & { teamId: string };
@@ -101,21 +101,13 @@ async function existingDraft(scope: Scope, row: Row) {
   return { ...product, replayed: true };
 }
 
-// Constraint or policy failure guarantees rollback. Transport errors do not.
-function rejected(code = "") {
-  return code.startsWith("23") || code === "42501" || code === "PT400" ||
-    code === "PT409";
-}
-
 export async function createProduct(
   scope: Scope,
-  { id, title, description, image }: CreateInput,
+  { id, title, description, imagePath }: CreateInput,
 ) {
   const existing = await findProduct(scope, id);
   if (existing) return existingDraft(scope, existing);
-  const path = image
-    ? await uploadImage(scope.userId, scope.teamId, id, image)
-    : null;
+  const path = imagePath ?? null;
   const { data, error } = await scope.client.from("products").insert({
     id,
     title,
@@ -128,9 +120,6 @@ export async function createProduct(
 
   // A lost response may hide a committed insert. Never delete on uncertainty.
   const saved = await findProduct(scope, id);
-  if (path && saved?.image_path !== path && (saved || rejected(error.code))) {
-    await removeUnused(path);
-  }
   if (saved) return existingDraft(scope, saved);
   throw new PostgrestError(error);
 }
@@ -141,9 +130,7 @@ export async function editProduct(scope: Scope, id: string, input: EditInput) {
   if (before.status !== "draft" || before.version !== input.expectedVersion) {
     throw conflict();
   }
-  const uploaded = input.image
-    ? await uploadImage(scope.userId, scope.teamId, id, input.image)
-    : undefined;
+  const uploaded = input.imagePath;
   const image_path = input.removeImage ? null : uploaded;
   const { data, error } = await scope.client.from("products").update({
     title: input.title,
@@ -160,11 +147,6 @@ export async function editProduct(scope: Scope, id: string, input: EditInput) {
     const current = await findProduct(scope, id);
     if (uploaded && current?.image_path === uploaded) saved = current;
     else {
-      if (
-        uploaded &&
-        (!error || rejected(error.code) ||
-          current && current.version !== before.version)
-      ) await removeUnused(uploaded);
       if (error) throw new PostgrestError(error);
       if (!current) throw missing();
       throw conflict();

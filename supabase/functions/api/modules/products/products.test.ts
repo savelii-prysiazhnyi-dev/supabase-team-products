@@ -6,7 +6,6 @@ import { app } from "../../app.ts";
 import { createSchema, editSchema, listSchema } from "./schemas.ts";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../../../_shared/database.types.ts";
-import { imageExtension } from "./decode.ts";
 import { removeUnused } from "./images.ts";
 
 Deno.test("products authenticate reads and writes before validation and allow PATCH preflight", async () => {
@@ -98,23 +97,6 @@ Deno.test("multipart inputs reject duplicate fields and malformed bodies", async
     const response = await router.request("/", { method: "POST", body });
     assert.equal(response.status, 400);
   }
-});
-
-Deno.test("image signatures must match the declared file type", async () => {
-  const bytes = Uint8Array.from(
-    atob(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
-    ),
-    (s) => s.charCodeAt(0),
-  );
-  assert.equal(
-    await imageExtension(new File([bytes], "a.jpg", { type: "image/png" })),
-    "png",
-  );
-  await assert.rejects(
-    imageExtension(new File([bytes], "a.jpg", { type: "image/jpeg" })),
-    /Invalid image/,
-  );
 });
 
 Deno.test("cleanup rechecks references and tolerates a failed removal before retry", async () => {

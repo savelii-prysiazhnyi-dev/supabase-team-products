@@ -1,26 +1,21 @@
+import { canRetire } from "../../../_shared/retire.ts";
 import { logger } from "../../../_shared/logger.ts";
 import { type AuthEnv, privilegedClient } from "../../../_shared/auth.ts";
-import { imageExtension } from "./decode.ts";
 
 type Client = AuthEnv["Variables"]["client"];
 const bucket = "product-images";
 
-export async function uploadImage(
+export async function authorizeUpload(
   userId: string,
   teamId: string,
   id: string,
-  file: File,
+  extension: "jpg" | "png" | "webp",
 ) {
   const path = teamId + "/" + id + "/" + crypto.randomUUID() + "." +
-    await imageExtension(file);
+    extension;
   const admin = privilegedClient();
   await admin.from("product_image_uploads").insert({ path, uploader: userId })
     .throwOnError();
-  const { error } = await admin.storage.from(bucket).upload(path, file, {
-    upsert: false,
-    contentType: file.type,
-  });
-  if (error) throw error;
   return path;
 }
 
@@ -56,13 +51,7 @@ export async function signImages(client: Client, paths: string[]) {
 export async function removeUnused(path: string, getClient = privilegedClient) {
   try {
     const admin = getClient();
-    await admin.from("product_image_uploads").delete().eq("path", path)
-      .throwOnError();
-    const { data } = await admin.from("products").select("id").eq(
-      "image_path",
-      path,
-    ).maybeSingle().throwOnError();
-    if (data) return;
+    if (!await canRetire(admin, path)) return;
     const { error } = await admin.storage.from(bucket).remove([path]);
     if (error) throw error;
   } catch {

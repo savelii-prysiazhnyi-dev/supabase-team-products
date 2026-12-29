@@ -1,21 +1,11 @@
 {
   "version": "5",
   "specifiers": {
-    "npm:@cf-wasm/photon@0.4.2": "0.4.2",
     "npm:@supabase/supabase-js@2.121.0": "2.121.0",
     "npm:hono@5.0.6": "5.0.6",
     "npm:zod@4.6.7": "4.6.7"
   },
   "npm": {
-    "@cf-wasm/internals@0.2.1": {
-      "integrity": "sha512-7B/kSUSuL5P4gC0cGrgJFeIvk67BSZdsDliq7SiSOeKRdp24QpFa0KbOYtyzQp5Wk5wlcN8jGrovFimR/a4lNw=="
-    },
-    "@cf-wasm/photon@0.4.2": {
-      "integrity": "sha512-3KcuSPoWa9C4r+7x6mbpphYSUfYbdxJ7IOXGOHTKAbqYscnPCYOa9y0h5MXBxRINdXQ9vfms3htvF4rqWAGgig==",
-      "dependencies": [
-        "@cf-wasm/internals"
-      ]
-    },
     "@supabase/auth-js@2.121.0": {
       "integrity": "sha512-NFOwPDrGJ+ojtTh2MAph3XRalBpwgCIg39owOxJL/MJGp0MN1SKO//J8N0XVmyA1rzc+xnKBM/NwW8RXdXG8Cw==",
       "dependencies": [
@@ -76,7 +66,6 @@
   },
   "workspace": {
     "dependencies": [
-      "npm:@cf-wasm/photon@0.4.2",
       "npm:@supabase/supabase-js@2.121.0",
       "npm:hono@5.0.6",
       "npm:zod@4.6.7"

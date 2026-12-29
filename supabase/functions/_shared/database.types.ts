@@ -135,6 +135,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      "cleanup_batch": {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          "cutoff": string;
+          "event_time": string;
+          "image_path": string;
+          "item_id": string;
+          "queue": string;
+        }[];
+      };
+      "consume_cleanup_dispatch": {
+        Args: { "dispatch_id": string };
+        Returns: boolean;
+      };
       "create_team": {
         Args: {
           "p_display_name": string;
@@ -151,6 +165,10 @@ export type Database = {
           "p_user_id": string;
         };
         Returns: undefined;
+      };
+      "product_image_exists": {
+        Args: { "object_path": string };
+        Returns: boolean;
       };
     };
     Enums: {

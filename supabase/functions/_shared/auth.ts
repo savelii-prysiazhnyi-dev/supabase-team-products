@@ -14,11 +14,17 @@ export function callerClient(token: string) {
   );
 }
 
-export function privilegedClient() {
+export function privilegedClient(signal?: AbortSignal) {
   return createClient<Database>(
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
+    {
+      global: signal
+        ? { fetch: (url, init) => fetch(url, { ...init, signal }) }
+        : undefined,
+      db: signal ? { retry: false } : undefined,
+      auth: { persistSession: false, autoRefreshToken: false },
+    },
   );
 }
 

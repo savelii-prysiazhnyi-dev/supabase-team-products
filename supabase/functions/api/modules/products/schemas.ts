@@ -7,11 +7,12 @@ const text = (max: number) =>
   );
 const title = text(100);
 const description = text(2000);
-const image = z.file().min(1).max(2 * 1024 * 1024).mime([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]).optional();
+const imagePath = z.string().regex(
+  /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/,
+).optional();
+export const uploadSchema = z.strictObject({
+  extension: z.enum(["jpg", "png", "webp"]),
+});
 const positiveInt = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(
   z.int().max(2147483646),
 );
@@ -40,18 +41,18 @@ export const createSchema = z.strictObject({
   id: productId,
   title,
   description,
-  image,
+  imagePath,
 });
 export const editSchema = z.strictObject({
   expectedVersion: positiveInt,
   title: title.optional(),
   description: description.optional(),
-  image,
+  imagePath,
   removeImage: z.literal("true").optional(),
 }).refine(
-  (v) => v.title || v.description || v.image || v.removeImage,
+  (v) => v.title || v.description || v.imagePath || v.removeImage,
   "Provide a change.",
-).refine((v) => !(v.image && v.removeImage), {
+).refine((v) => !(v.imagePath && v.removeImage), {
   path: ["image"],
   message: "Choose replacement or removal.",
 });

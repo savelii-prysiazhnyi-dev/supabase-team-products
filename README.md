@@ -44,10 +44,10 @@ The workspace subscribes to private `team:<team UUID>` Presence even when the dr
 
 1. Register with a test address and a password of at least eight characters. Open the confirmation link from Mailpit in the same browser session. Create a team and copy its code.
 2. Register a second user in a private window and join with that code. Open confirmation links in the matching window.
-3. Choose **Create product**, enter a title and description and optionally add one still JPEG, PNG or WebP up to 2 MiB, 4096 pixels per side and 4,194,304 pixels total. Save the draft. Use the refresh button in the other window to see it.
+3. Choose **Create product**, enter a title and description and optionally add one still JPEG, PNG or WebP up to 2 MiB. Save the draft. Use the refresh button in the other window to see it.
 4. Expand the same row in both windows. Edit in both before saving either one. The second save should preserve the local edits and offer **Reload latest**. Try adding, replacing and removing an image.
 
-The catalog uses server-side pages of 10, 20 or 50 rows, newest first. Product changes refresh on local saves, window focus or manual refresh. Search titles and descriptions, combine status, creator and local creation dates, or reverse the Created sort. Publish a saved draft to lock its content. Delete a draft or active product, then include Deleted in the status filter to see it. Scheduled cleanup is pending.
+The catalog uses server-side pages of 10, 20 or 50 rows, newest first. Product changes refresh on local saves, window focus or manual refresh. Search titles and descriptions, combine status, creator and local creation dates, or reverse the Created sort. Publish a saved draft to lock its content. Delete a draft or active product, then include Deleted in the status filter to see it. Cleanup runs daily at 03:00 UTC once the schedule is enabled.
 
 ## Client structure
 
@@ -69,10 +69,10 @@ Combine web search `q` (up to 200 characters), comma-separated `status` (default
 
 - `POST /products/:id/publish` and `POST /products/:id/delete` accept JSON with a numeric `expectedVersion`. Publish locks drafts. Delete marks drafts or active products as deleted and records the database time.
 
-- `POST /products` takes multipart `id` (UUID), `title` (1–100 characters), `description` (1–2,000 characters) and optional `image`. Reuse the same UUID after a timeout. The original creator gets the saved row on retry.
-- `PATCH /products/:id` takes multipart `expectedVersion` and at least one changed field. Omit image fields to preserve an image, send `image` to replace it or `removeImage=true` to clear it. A stale version returns 409. Missing and inaccessible IDs return 404.
+- `POST /products` takes multipart `id` (UUID), `title` (1–100 characters), `description` (1–2,000 characters) and optional `imagePath`. Reuse the same UUID after a timeout. The original creator gets the saved row on retry.
+- `PATCH /products/:id` takes multipart `expectedVersion` and at least one changed field. Omit image fields to preserve an image, send `imagePath` to replace it or `removeImage=true` to clear it. A stale version returns 409. Missing and inaccessible IDs return 404.
 - Supabase Storage uses the private `product-images` bucket configured in `supabase/config.jsonc`. For hosted setup, provision the same private bucket with a 2 MiB limit and the same three allowed MIME types. Keep privileged credentials in the Edge runtime.
-- The database stores immutable object paths. The API returns signed paths relative to the Supabase URL, valid for ten minutes. Anyone with a signed link can use it until expiry. Failed removals are logged for the future maintenance sweep. No scheduled job runs yet.
+- The database stores immutable object paths. The API returns signed paths relative to the Supabase URL, valid for ten minutes. Anyone with a signed link can use it until expiry. Failed removals are retried by the maintenance sweep.
 
 ## Editor setup
 
@@ -118,4 +118,21 @@ pnpm run test:products:e2e
 
 These tests use local fixture teams and remove their Storage objects, products and accounts on completion. The gateway suite exercises authorization, pagination, duplicate creates, image replacement and competing updates, filtered counts and versioned transitions. The presence suite uses the installed client SDK and checks private topic isolation and public access denial. The browser suite covers three isolated users, a lost create response, dirty edits, conflicts, mobile editing and the tablet roster. It also exercises publication, soft deletion, filters, multi-tab presence and reconnects.
 
-The API checks frame dimensions before decoding the complete still image with Photon WASM. It rejects animation, malformed images and MIME mismatches. Only the verified API can issue an upload ticket and write a fresh Storage path. The product transaction consumes the uploader's ticket. Retirement revokes it before checking references, so a concurrent attachment either commits first and protects the object or fails safely.
+Request a fresh upload path with `POST /products/:id/uploads` and JSON `{"extension":"png"}` (also jpg or webp). Upload the file directly to the private product-images bucket using Supabase JS and the authenticated session, with upsert disabled. Submit only the path with the product metadata. Storage enforces the 2 MiB and MIME restrictions. The client checks size and MIME, and the server does not decode image bytes. The product transaction consumes the uploader's ticket. Retirement revokes the ticket before checking references. Failed or abandoned uploads are eligible for the orphan sweep after 24 hours.
+
+## Scheduled cleanup
+
+The migration installs a paused daily job named `cleanup-products` at 03:00 UTC. The worker permanently deletes products strictly older than 14 days from deletion and unreferenced objects older than 24 hours. Each invocation processes up to 25 products and 25 objects, with five concurrent operations and a four-second deadline per item. A persistent cursor advances past failed items and wraps for retries. Large backlogs can take multiple invocations.
+
+Generate a random 32-byte hex signing key and configure it as the Edge runtime secret `CLEANUP_TOKEN` and Vault secret `cleanup_token`. Configure Vault `cleanup_url` with the full worker URL (locally `http://kong:8000/functions/v1/cleanup-products`). Set the runtime key in the shell before serving locally. The API continues to work if the cleanup key is absent, and the worker returns 503. In production provide the key using the hosted secrets manager. Keep both copies private.
+
+From a privileged SQL session, invoke the worker manually with `select private.invoke_product_cleanup();`. Check the returned request ID in `net._http_response` for HTTP status and aggregate counts. Cron dispatch success alone does not establish worker completion. A 503 response indicates retryable work or configuration failure. After a successful smoke test, enable the schedule:
+
+```sql
+select cron.alter_job(jobid, active := true)
+from cron.job where jobname = 'cleanup-products';
+```
+
+To pause, set `active := false`. To rotate the key, pause the job, update Vault and the runtime secret, verify a manual request, then resume. The worker authenticates a signed one-use dispatch ID that expires after 60 seconds. Logs contain only aggregate counts.
+
+Run the cleanup gateway test on an empty disposable local stack named `teamproducts-phase6` with API port 56321, separate database and service ports, configured Vault secrets and the paused job. Copy the repository configuration, migrations, functions and tests to that stack, serve its functions, then execute `node tests/e2e/cleanup-gateway.mjs` from its root. The test temporarily accelerates Cron and restores the paused daily schedule.
